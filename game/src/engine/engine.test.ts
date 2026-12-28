@@ -221,7 +221,7 @@ describe('bordskort', () => {
     expect(legalPlays(state, 0)).toEqual([{ rank: 'K', maxCount: 2 }]);
   });
 
-  it('takes the pile when a turned dolt bordskort is too low', () => {
+  it('takes högen when a turned dolt bordskort is too low', () => {
     const state = table({ hands: [[], []], dolda: [[card('4')], [card('9')]], högen: [card('K')] });
     const { state: next, events } = applyMove(state, { type: 'vänd', index: 0 });
 
@@ -260,14 +260,14 @@ describe('forbidden last moves', () => {
     expect(legalMoves(state, 0)).toEqual([{ type: 'stå-över' }]);
   });
 
-  it('sends a forbidden finisher turned from dolda bordskort back with the pile', () => {
+  it('sends a forbidden finisher turned from dolda bordskort back with högen', () => {
     const state = table({ hands: [[], []], dolda: [[card('10')], [card('9')]], högen: [card('3')] });
     const { state: next } = applyMove(state, { type: 'vänd', index: 0 });
     expect(next.players[0].hand).toHaveLength(2);
     expect(next.players[0].finishedAt).toBeNull();
   });
 
-  it('sends a last dolt bordskort that completes fyra lika back with the pile', () => {
+  it('sends a last dolt bordskort that completes fyra lika back with högen', () => {
     const högen = [card('7', 'clubs'), card('7', 'diamonds'), card('7', 'spades')];
     const state = table({ hands: [[], [card('3')]], dolda: [[card('7', 'hearts')], [card('9')]], högen });
     const { state: next, events } = applyMove(state, { type: 'vänd', index: 0 });
