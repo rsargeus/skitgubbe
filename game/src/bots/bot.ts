@@ -63,6 +63,18 @@ export function decideMove(view: PlayerView, level: BotLevel, rng: Rng = Math.ra
 
   const plays = moves.filter((m): m is Extract<Move, { type: 'play' }> => m.type === 'play');
 
+  // Once dragstapeln is empty, a bot that always picks the same move from the
+  // same position makes the game a finite deterministic system: a position
+  // that comes back once comes back forever, and the game never ends (B-005).
+  // So when sedda kort show the same ranks going round, lay every card of a
+  // randomly chosen playable rank instead of the usual choice.
+  if (plays.length > 0 && view.dragstapelnCount === 0 && isGoingRoundInCircles(view.seddaKort)) {
+    const ranks = [...new Set(plays.map((p) => p.rank))];
+    const rank = ranks[Math.floor(rng() * ranks.length)];
+    const count = Math.max(...plays.filter((p) => p.rank === rank).map((p) => p.count));
+    return { type: 'play', rank, count };
+  }
+
   if (shouldChansa(view, caps, plays.length > 0)) {
     const chansa = moves.find((m) => m.type === 'chansa');
     if (chansa) return chansa;
@@ -179,6 +191,26 @@ function wouldStrandThePlayer(view: PlayerView, play: Extract<Move, { type: 'pla
   if (view.öppnaBordskort.length > 0 || view.doldaBordskortCount > 0) return false;
   const left = removeCards(view.hand, play.rank, play.count);
   return left.length > 0 && left.every((c) => isForbiddenFinisher(c.rank));
+}
+
+/** The fewest cards of sedda kort that must repeat before it counts as a cycle. */
+const CYCLE_MIN_CARDS = 16;
+
+/**
+ * Do the last cards seen consist of the same ranks twice over? Ranks, not
+ * suits: the same ranks come round, but which card of a rank is laid depends
+ * on the order of the hand, which changes every time högen is taken.
+ */
+function isGoingRoundInCircles(seen: Card[]): boolean {
+  const n = seen.length;
+  for (let period = CYCLE_MIN_CARDS / 2; period * 2 <= n; period++) {
+    let repeats = true;
+    for (let i = 1; i <= period && repeats; i++) {
+      if (seen[n - i].rank !== seen[n - i - period].rank) repeats = false;
+    }
+    if (repeats) return true;
+  }
+  return false;
 }
 
 /** The hand that would be left after laying `count` cards of `rank`. */
