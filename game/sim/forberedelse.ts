@@ -7,21 +7,28 @@
  *   npx vite-node sim/forberedelse.ts                 # 4000 games per scenario, seed 20261224
  *   npx vite-node sim/forberedelse.ts -- 20000 42     # games per scenario, base seed
  *   npx vite-node sim/forberedelse.ts -- 20000 42 C,D # only scenarios whose names start with C or D
+ *   npx vite-node sim/forberedelse.ts -- 10000 20261224 EF # the decided procedure, F-1
  *
- * The engine has no preparation API yet, so this script models
- * förberedelserundan itself, on top of a dealt GameState, and then plays the
- * game out with the existing engine and bots, unchanged. Nothing here is game
- * code: it is a measuring instrument for docs/design/S-016.0-forberedelserundan.md.
+ * The engine has no förberedelserundan yet, so this script models it itself,
+ * on top of a dealt GameState, and then plays the game out with the existing
+ * engine and bots, unchanged. Nothing here is game code: it is a measuring
+ * instrument for docs/design/S-016.0-forberedelserundan.md.
  *
- * The engine keeps öppna bordskort as one flat list. Preparation needs to know
- * which cards lie on which of the three places (Q-8: a card may only be laid on
- * a place of the same rank), so this script keeps the places itself and
- * flattens them into öppnaBordskort when play starts.
+ * The engine keeps öppna bordskort as one flat list. Förberedelserundan needs
+ * to know which cards lie on which of a player's three platser (Q-8: a card may
+ * only be laid on a plats of the same rank), so this script keeps the platser
+ * itself and flattens them into öppnaBordskort when play starts.
  *
- * Preparation strategies read a PrepView: the player's own hand and places,
- * the opponents' places and hand counts, and the size of dragstapeln. That is
+ * Strategies read a FörberedelseView: the player's own hand and platser, the
+ * opponents' platser and hand counts, and the size of dragstapeln. That is
  * exactly what a player at the table can see, so the strategies obey the
  * spirit of ADR 0002 even though the engine has no such view yet.
+ *
+ * Two procedures are modelled. 'rundor' is the round-based procedure the design
+ * note first recommended; every published number except the EF scenarios was
+ * measured with it. 'F-1' is the procedure the product owner decided: seat 0
+ * (the human) acts freely and says Klar, every bot acts once, and if a bot
+ * laid a card on seat 0, seat 0 answers once.
  */
 import { BotLevel, decideMove } from '../src/bots/bot';
 import { Card, cardId, isSpecialkort, value } from '../src/engine/cards';
@@ -34,51 +41,52 @@ import { toPlayerView } from '../src/engine/view';
 declare const process: { argv: string[] };
 
 // ---------------------------------------------------------------------------
-// The preparation model
+// The förberedelserundan model
 // ---------------------------------------------------------------------------
 
-type Place = Card[];
+/** One plats: one or more öppna bordskort of one rank, over a dolt bordskort. */
+type Plats = Card[];
 
 type Table = {
   state: GameState;
-  /** places[playerId] is that player's three places, each a stack of one rank. */
-  places: Place[][];
+  /** platser[playerId] is that player's three platser. */
+  platser: Plats[][];
 };
 
-type PrepView = {
+type FörberedelseView = {
   me: PlayerId;
   hand: Card[];
-  places: Place[];
-  opponents: { id: PlayerId; handCount: number; places: Place[] }[];
+  platser: Plats[];
+  opponents: { id: PlayerId; handCount: number; platser: Plats[] }[];
   dragstapelnCount: number;
 };
 
-type PrepAction =
-  /** Swap a hand card with the single card on one of your own places. */
-  | { type: 'byt'; card: Card; place: number }
-  /** Take cards from one of your own places up into your hand. */
-  | { type: 'ta-upp'; place: number; count: number }
-  /** Lay a hand card on an opponent's place of the same rank, then draw up to 3. */
-  | { type: 'lägg-på'; card: Card; target: PlayerId; place: number };
+type FörberedelseAction =
+  /** Swap a hand card with the single card on one of your own platser. */
+  | { type: 'byt'; card: Card; plats: number }
+  /** Take cards from one of your own platser up into your hand. */
+  | { type: 'ta-upp'; plats: number; count: number }
+  /** Lay a hand card on an opponent's plats of the same rank, then draw up to 3. */
+  | { type: 'lägg-på'; card: Card; target: PlayerId; plats: number };
 
 type RuleVariant = {
-  /** May a player take every card off a place, leaving its dolt bordskort bare? */
-  emptyPlacesAllowed: boolean;
-  /** Is the starting player decided on the hands after preparation (true) or as dealt? */
-  startAfterPrep: boolean;
+  /** May a player take every card off a plats, leaving its dolt bordskort bare? (F-2 decided: no.) */
+  emptyPlatserAllowed: boolean;
+  /** Is the starting player decided on the hands after förberedelserundan (true) or as dealt? */
+  startAfterFörberedelse: boolean;
 };
 
-const RULES: RuleVariant = { emptyPlacesAllowed: false, startAfterPrep: true };
+const RULES: RuleVariant = { emptyPlatserAllowed: false, startAfterFörberedelse: true };
 
-function prepView(table: Table, me: PlayerId): PrepView {
+function förberedelseView(table: Table, me: PlayerId): FörberedelseView {
   const p = table.state.players[me];
   return {
     me,
     hand: [...p.hand],
-    places: table.places[me].map((pl) => [...pl]),
+    platser: table.platser[me].map((pl) => [...pl]),
     opponents: table.state.players
       .filter((o) => o.id !== me)
-      .map((o) => ({ id: o.id, handCount: o.hand.length, places: table.places[o.id].map((pl) => [...pl]) })),
+      .map((o) => ({ id: o.id, handCount: o.hand.length, platser: table.platser[o.id].map((pl) => [...pl]) })),
     dragstapelnCount: table.state.dragstapeln.length,
   };
 }
@@ -90,44 +98,47 @@ function removeCard(cards: Card[], card: Card): Card[] {
   return [...cards.slice(0, i), ...cards.slice(i + 1)];
 }
 
-type PrepStats = {
-  /** placements[from][to] */
-  placements: number[][];
+type FörberedelseStats = {
+  /** laid[from][to]: cards laid by one player on another's platser. */
+  laid: number[][];
   actions: number;
+  /** 'rundor': rounds in which anybody acted. 'F-1': steps (human, bots, answer) in which anybody acted. */
   rounds: number;
+  /** 'F-1' only: seat 0 was laid on by a bot and got its one answer. */
+  humanAnswered: boolean;
 };
 
-function applyPrep(table: Table, me: PlayerId, action: PrepAction, rules: RuleVariant, stats: PrepStats): void {
+function applyFörberedelse(table: Table, me: PlayerId, action: FörberedelseAction, rules: RuleVariant, stats: FörberedelseStats): void {
   const player = table.state.players[me];
-  const places = table.places[me];
+  const platser = table.platser[me];
 
   switch (action.type) {
     case 'byt': {
-      const place = places[action.place];
-      if (place.length !== 1) throw new Error('byt needs a place with exactly one card');
+      const plats = platser[action.plats];
+      if (plats.length !== 1) throw new Error('byt needs a plats with exactly one card');
       player.hand = removeCard(player.hand, action.card);
-      player.hand.push(place[0]);
-      places[action.place] = [action.card];
+      player.hand.push(plats[0]);
+      platser[action.plats] = [action.card];
       break;
     }
     case 'ta-upp': {
-      const place = places[action.place];
-      const max = rules.emptyPlacesAllowed ? place.length : place.length - 1;
+      const plats = platser[action.plats];
+      const max = rules.emptyPlatserAllowed ? plats.length : plats.length - 1;
       if (action.count < 1 || action.count > max) throw new Error('ta-upp: illegal count');
-      player.hand.push(...place.splice(place.length - action.count, action.count));
+      player.hand.push(...plats.splice(plats.length - action.count, action.count));
       break;
     }
     case 'lägg-på': {
       if (action.target === me) throw new Error('lägg-på needs an opponent');
-      const place = table.places[action.target][action.place];
-      if (place.length === 0 || place[0].rank !== action.card.rank) throw new Error('lägg-på: Q-8 same rank only');
+      const plats = table.platser[action.target][action.plats];
+      if (plats.length === 0 || plats[0].rank !== action.card.rank) throw new Error('lägg-på: Q-8 same rank only');
       player.hand = removeCard(player.hand, action.card);
-      place.push(action.card);
+      plats.push(action.card);
       // Draw back up, but never past 3 from dragstapeln.
       while (player.hand.length < 3 && table.state.dragstapeln.length > 0) {
         player.hand.push(table.state.dragstapeln.pop()!);
       }
-      stats.placements[me][action.target]++;
+      stats.laid[me][action.target]++;
       break;
     }
   }
@@ -135,33 +146,33 @@ function applyPrep(table: Table, me: PlayerId, action: PrepAction, rules: RuleVa
 }
 
 // ---------------------------------------------------------------------------
-// Preparation strategies
+// Strategies in förberedelserundan
 // ---------------------------------------------------------------------------
 
 type Arrange = 'none' | 'best' | 'worst' | 'takeAll';
-type PlaceStyle = 'never' | 'sloppy' | 'low' | 'tactical' | 'any';
+type LäggStil = 'never' | 'sloppy' | 'low' | 'tactical' | 'any';
 
-type PrepPolicy = {
+type FörberedelsePolicy = {
   arrange: Arrange;
-  place: PlaceStyle;
-  /** Take up the extra cards an opponent laid on your places, leaving one. */
+  lägg: LäggStil;
+  /** Take up the extra cards an opponent laid on your platser, leaving one. */
   takeExtras: boolean;
   /** Chance, decided once per game, that the player does not arrange at all. */
   skipArrangeChance: number;
-  /** At most this many cards laid on seat 0 (the human) per preparation. */
+  /** At most this many cards laid on seat 0 (the human) per game. */
   maxOnHuman: number;
 };
 
-const NONE: PrepPolicy = { arrange: 'none', place: 'never', takeExtras: false, skipArrangeChance: 0, maxOnHuman: 0 };
-const BEST: PrepPolicy = { ...NONE, arrange: 'best' };
+const NONE: FörberedelsePolicy = { arrange: 'none', lägg: 'never', takeExtras: false, skipArrangeChance: 0, maxOnHuman: 0 };
+const BEST: FörberedelsePolicy = { ...NONE, arrange: 'best' };
 
-/** The per-level policies proposed in the design note, section 2. */
-const LEVEL_POLICY: Record<BotLevel, PrepPolicy> = {
-  1: { arrange: 'best', place: 'sloppy', takeExtras: false, skipArrangeChance: 0.25, maxOnHuman: 1 },
-  2: { arrange: 'best', place: 'low', takeExtras: true, skipArrangeChance: 0, maxOnHuman: 1 },
-  3: { arrange: 'best', place: 'low', takeExtras: true, skipArrangeChance: 0, maxOnHuman: 1 },
-  4: { arrange: 'best', place: 'tactical', takeExtras: true, skipArrangeChance: 0, maxOnHuman: 2 },
-  5: { arrange: 'best', place: 'tactical', takeExtras: true, skipArrangeChance: 0, maxOnHuman: 2 },
+/** The per-level policies in the design note, section 2 (approved as Q-24). */
+const LEVEL_POLICY: Record<BotLevel, FörberedelsePolicy> = {
+  1: { arrange: 'best', lägg: 'sloppy', takeExtras: false, skipArrangeChance: 0.25, maxOnHuman: 1 },
+  2: { arrange: 'best', lägg: 'low', takeExtras: true, skipArrangeChance: 0, maxOnHuman: 1 },
+  3: { arrange: 'best', lägg: 'low', takeExtras: true, skipArrangeChance: 0, maxOnHuman: 1 },
+  4: { arrange: 'best', lägg: 'tactical', takeExtras: true, skipArrangeChance: 0, maxOnHuman: 2 },
+  5: { arrange: 'best', lägg: 'tactical', takeExtras: true, skipArrangeChance: 0, maxOnHuman: 2 },
 };
 
 type Memo = {
@@ -174,7 +185,7 @@ type Memo = {
 const LOW_MAX = value('9');
 
 /** Is this card one the player is willing to give away? */
-function willLay(style: PlaceStyle, card: Card, rng: Rng, memo: Memo): boolean {
+function willLay(style: LäggStil, card: Card, rng: Rng, memo: Memo): boolean {
   switch (style) {
     case 'never':
       return false;
@@ -194,41 +205,41 @@ function willLay(style: PlaceStyle, card: Card, rng: Rng, memo: Memo): boolean {
   }
 }
 
-/** Is this place one the player is willing to lay on? */
-function willLayOn(style: PlaceStyle, target: Place): boolean {
-  // Never build anyone a stack of three: three of a rank on one place is one
-  // card short of fyra lika.
+/** Is this plats one the player is willing to lay on? */
+function willLayOn(style: LäggStil, target: Plats): boolean {
+  // Never give anyone three cards on one plats: three of a rank is one card
+  // short of fyra lika.
   return style !== 'tactical' || target.length < 2;
 }
 
-function nextAction(view: PrepView, policy: PrepPolicy, rules: RuleVariant, rng: Rng, memo: Memo): PrepAction | null {
+function nextAction(view: FörberedelseView, policy: FörberedelsePolicy, rules: RuleVariant, rng: Rng, memo: Memo): FörberedelseAction | null {
   // 1. Answer what was laid on me.
   if (policy.takeExtras) {
-    for (let i = 0; i < view.places.length; i++) {
-      const place = view.places[i];
-      if (place.length > 1 && !isSpecialkort(place[0].rank)) return { type: 'ta-upp', place: i, count: place.length - 1 };
+    for (let i = 0; i < view.platser.length; i++) {
+      const plats = view.platser[i];
+      if (plats.length > 1 && !isSpecialkort(plats[0].rank)) return { type: 'ta-upp', plats: i, count: plats.length - 1 };
     }
   }
 
   // 2. Arrange my own cards.
   if (!memo.skipArrange) {
-    if (policy.arrange === 'takeAll' && rules.emptyPlacesAllowed) {
-      for (let i = 0; i < view.places.length; i++) {
-        if (view.places[i].length > 0) return { type: 'ta-upp', place: i, count: view.places[i].length };
+    if (policy.arrange === 'takeAll' && rules.emptyPlatserAllowed) {
+      for (let i = 0; i < view.platser.length; i++) {
+        if (view.platser[i].length > 0) return { type: 'ta-upp', plats: i, count: view.platser[i].length };
       }
     }
     if (policy.arrange === 'best' || policy.arrange === 'worst') {
       const sign = policy.arrange === 'best' ? 1 : -1;
-      const singles = view.places
-        .map((place, i) => ({ place, i }))
-        .filter(({ place }) => place.length === 1)
-        .sort((a, b) => sign * (value(a.place[0].rank) - value(b.place[0].rank)));
+      const singles = view.platser
+        .map((plats, i) => ({ plats, i }))
+        .filter(({ plats }) => plats.length === 1)
+        .sort((a, b) => sign * (value(a.plats[0].rank) - value(b.plats[0].rank)));
       const hand = [...view.hand].sort((a, b) => sign * (value(b.rank) - value(a.rank)));
       if (singles.length > 0 && hand.length > 0) {
         const weakest = singles[0];
         const strongest = hand[0];
-        if (sign * (value(strongest.rank) - value(weakest.place[0].rank)) > 0) {
-          return { type: 'byt', card: strongest, place: weakest.i };
+        if (sign * (value(strongest.rank) - value(weakest.plats[0].rank)) > 0) {
+          return { type: 'byt', card: strongest, plats: weakest.i };
         }
       }
     }
@@ -236,22 +247,22 @@ function nextAction(view: PrepView, policy: PrepPolicy, rules: RuleVariant, rng:
 
   // 3. Lay a card on an opponent: the lowest card that matches somewhere, on
   // a target picked at random among the matches, so no seat is favoured.
-  if (policy.place !== 'never') {
+  if (policy.lägg !== 'never') {
     const hand = [...view.hand].sort((a, b) => value(a.rank) - value(b.rank));
     for (const card of hand) {
-      const targets: { id: PlayerId; place: number }[] = [];
+      const targets: { id: PlayerId; plats: number }[] = [];
       for (const opp of view.opponents) {
         if (opp.id === 0 && memo.onHuman >= policy.maxOnHuman) continue;
-        opp.places.forEach((place, i) => {
-          if (place.length > 0 && place[0].rank === card.rank && willLayOn(policy.place, place)) {
-            targets.push({ id: opp.id, place: i });
+        opp.platser.forEach((plats, i) => {
+          if (plats.length > 0 && plats[0].rank === card.rank && willLayOn(policy.lägg, plats)) {
+            targets.push({ id: opp.id, plats: i });
           }
         });
       }
-      if (targets.length === 0 || !willLay(policy.place, card, rng, memo)) continue;
+      if (targets.length === 0 || !willLay(policy.lägg, card, rng, memo)) continue;
       const target = targets[Math.floor(rng() * targets.length)];
       if (target.id === 0) memo.onHuman++;
-      return { type: 'lägg-på', card, target: target.id, place: target.place };
+      return { type: 'lägg-på', card, target: target.id, plats: target.plats };
     }
   }
 
@@ -261,26 +272,58 @@ function nextAction(view: PrepView, policy: PrepPolicy, rules: RuleVariant, rng:
 const MAX_ROUNDS = 4;
 const MAX_ACTIONS_PER_TURN = 12;
 
+type Procedure = 'rundor' | 'F-1';
+
+/** One player's turn: act until the strategy has nothing left to do. Returns whether anything happened. */
+function turn(table: Table, seat: PlayerId, policy: FörberedelsePolicy, rules: RuleVariant, rng: Rng, memo: Memo, stats: FörberedelseStats): boolean {
+  let acted = false;
+  for (let k = 0; k < MAX_ACTIONS_PER_TURN; k++) {
+    const action = nextAction(förberedelseView(table, seat), policy, rules, rng, memo);
+    if (!action) break;
+    applyFörberedelse(table, seat, action, rules, stats);
+    acted = true;
+  }
+  return acted;
+}
+
+function laidOnSeat0(stats: FörberedelseStats): number {
+  return stats.laid.reduce((sum, row) => sum + row[0], 0);
+}
+
 /**
- * Förberedelserundan as proposed in the design note (Q-1): rounds around the
- * table, each player acting as long as they like on their turn, until a whole
- * round passes with nobody doing anything, or MAX_ROUNDS have been played.
+ * Förberedelserundan, by one of two procedures.
+ *
+ * 'rundor', the design note's first recommendation (superseded by F-1): rounds
+ * around the table, each player acting as long as they like on their turn,
+ * until a whole round passes with nobody doing anything, or MAX_ROUNDS have
+ * been played.
+ *
+ * 'F-1', decided by the product owner (Q-15): seat 0, the human, acts and says
+ * Klar; every bot then acts once, in seat order; if any bot laid a card on
+ * seat 0, seat 0 answers once. Nobody acts after that.
  */
-function prepare(table: Table, policies: PrepPolicy[], rules: RuleVariant, rng: Rng): PrepStats {
+function förbered(table: Table, policies: FörberedelsePolicy[], rules: RuleVariant, rng: Rng, procedure: Procedure): FörberedelseStats {
   const n = table.state.players.length;
-  const stats: PrepStats = { placements: Array.from({ length: n }, () => Array(n).fill(0)), actions: 0, rounds: 0 };
+  const stats: FörberedelseStats = { laid: Array.from({ length: n }, () => Array(n).fill(0)), actions: 0, rounds: 0, humanAnswered: false };
   const memos: Memo[] = policies.map((p) => ({ skipArrange: rng() < p.skipArrangeChance, considered: new Set(), onHuman: 0 }));
+  const act = (seat: PlayerId) => turn(table, seat, policies[seat], rules, rng, memos[seat], stats);
+
+  if (procedure === 'F-1') {
+    if (act(0)) stats.rounds++;
+    const before = laidOnSeat0(stats);
+    let botsActed = false;
+    for (let seat = 1; seat < n; seat++) botsActed = act(seat) || botsActed;
+    if (botsActed) stats.rounds++;
+    if (laidOnSeat0(stats) > before) {
+      stats.humanAnswered = true;
+      if (act(0)) stats.rounds++;
+    }
+    return stats;
+  }
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     let acted = false;
-    for (let seat = 0; seat < n; seat++) {
-      for (let k = 0; k < MAX_ACTIONS_PER_TURN; k++) {
-        const action = nextAction(prepView(table, seat), policies[seat], rules, rng, memos[seat]);
-        if (!action) break;
-        applyPrep(table, seat, action, rules, stats);
-        acted = true;
-      }
-    }
+    for (let seat = 0; seat < n; seat++) acted = act(seat) || acted;
     if (!acted) break;
     stats.rounds = round + 1;
   }
@@ -297,7 +340,7 @@ type GameResult = {
   starter: PlayerId;
   moves: number;
   stalled: boolean;
-  prep: PrepStats | null;
+  förberedelse: FörberedelseStats | null;
   dragstapelnAtStart: number;
 };
 
@@ -313,19 +356,19 @@ function totalCards(state: GameState): number {
   );
 }
 
-function playGame(seed: number, levels: BotLevel[], policies: PrepPolicy[] | null, rules: RuleVariant): GameResult {
+function playGame(seed: number, levels: BotLevel[], policies: FörberedelsePolicy[] | null, rules: RuleVariant, procedure: Procedure): GameResult {
   let state = createGame({ playerNames: levels.map((_, i) => `P${i}`), seed });
-  const prepRng = seededRng(seed * 31 + 7);
+  const förberedelseRng = seededRng(seed * 31 + 7);
   const playRng = seededRng(seed * 7919 + 1);
 
-  let prep: PrepStats | null = null;
+  let förberedelse: FörberedelseStats | null = null;
   if (policies) {
-    const table: Table = { state, places: state.players.map((p) => p.öppnaBordskort.map((c) => [c])) };
-    prep = prepare(table, policies, rules, prepRng);
-    for (const p of state.players) p.öppnaBordskort = table.places[p.id].flat();
-    if (rules.startAfterPrep) state.turn = startingPlayer(state.players);
+    const table: Table = { state, platser: state.players.map((p) => p.öppnaBordskort.map((c) => [c])) };
+    förberedelse = förbered(table, policies, rules, förberedelseRng, procedure);
+    for (const p of state.players) p.öppnaBordskort = table.platser[p.id].flat();
+    if (rules.startAfterFörberedelse) state.turn = startingPlayer(state.players);
   }
-  if (totalCards(state) !== 52) throw new Error(`seed ${seed}: preparation lost a card`);
+  if (totalCards(state) !== 52) throw new Error(`seed ${seed}: förberedelserundan lost a card`);
 
   const starter = state.turn;
   const dragstapelnAtStart = state.dragstapeln.length;
@@ -344,7 +387,7 @@ function playGame(seed: number, levels: BotLevel[], policies: PrepPolicy[] | nul
     starter,
     moves,
     stalled: !gameIsOver(state),
-    prep,
+    förberedelse,
     dragstapelnAtStart,
   };
 }
@@ -359,10 +402,12 @@ type Scenario = {
   /** Seat levels for game i. */
   levels: (i: number) => BotLevel[];
   /** Seat policies for game i, or null for no förberedelserundan at all. */
-  policies: (i: number) => PrepPolicy[] | null;
+  policies: (i: number) => FörberedelsePolicy[] | null;
   /** The seat whose skitgubbe rate is the point of the scenario, if any. */
   focal?: (i: number) => PlayerId;
   rules?: RuleVariant;
+  /** Defaults to 'rundor', the procedure every published number before the EF scenarios used. */
+  procedure?: Procedure;
 };
 
 function rotate<T>(items: T[], by: number): T[] {
@@ -376,7 +421,7 @@ function same<T>(n: number, x: T): T[] {
   return Array.from({ length: n }, () => x);
 }
 
-function focalTable(players: number, level: BotLevel, focal: PrepPolicy, others: PrepPolicy, name: string, rules?: RuleVariant): Scenario {
+function focalTable(players: number, level: BotLevel, focal: FörberedelsePolicy, others: FörberedelsePolicy, name: string, rules?: RuleVariant): Scenario {
   return {
     name,
     players,
@@ -394,24 +439,24 @@ const SCENARIOS: Scenario[] = [
   // A: homogeneous four-player tables, the size of the largest table in the UI.
   ...LEVELS.flatMap((level): Scenario[] => [
     { name: `A${level}-none   4p L${level}, no förberedelserunda`, players: 4, levels: () => same(4, level), policies: () => null },
-    { name: `A${level}-prep   4p L${level}, level policy for all`, players: 4, levels: () => same(4, level), policies: () => same(4, LEVEL_POLICY[level]) },
+    { name: `A${level}-förb   4p L${level}, level policy for all`, players: 4, levels: () => same(4, level), policies: () => same(4, LEVEL_POLICY[level]) },
   ]),
-  // A0: the starting rule. Same as A3-prep, but the dealt starter keeps the start.
-  { name: 'A3-dealt 4p L3, level policy, start as dealt', players: 4, levels: () => same(4, 3), policies: () => same(4, LEVEL_POLICY[3]), rules: { ...RULES, startAfterPrep: false } },
+  // The starting rule. Same as A3-förb, but the dealt starter keeps the start.
+  { name: 'A3-dealt 4p L3, level policy, start as dealt', players: 4, levels: () => same(4, 3), policies: () => same(4, LEVEL_POLICY[3]), rules: { ...RULES, startAfterFörberedelse: false } },
   // B: the ladder head to head, one bot of each level, seats rotated.
   { name: 'B-none   5p L1-L5, no förberedelserunda', players: 5, levels: (i) => rotate(LEVELS, i), policies: () => null },
-  { name: 'B-prep   5p L1-L5, level policies', players: 5, levels: (i) => rotate(LEVELS, i), policies: (i) => rotate(LEVELS, i).map((l) => LEVEL_POLICY[l]) },
+  { name: 'B-förb   5p L1-L5, level policies', players: 5, levels: (i) => rotate(LEVELS, i), policies: (i) => rotate(LEVELS, i).map((l) => LEVEL_POLICY[l]) },
   { name: 'B-best   5p L1-L5, everyone arranges best, nobody lays', players: 5, levels: (i) => rotate(LEVELS, i), policies: () => same(5, BEST) },
   // C: one focal seat against three level 3 players who arrange best and do not lay.
   focalTable(4, 3, BEST, BEST, 'C-best    focal arranges best (control)'),
   focalTable(4, 3, NONE, BEST, 'C-none    focal keeps the deal'),
   focalTable(4, 3, { ...NONE, arrange: 'worst' }, BEST, 'C-worst   focal puts its worst cards out'),
-  focalTable(4, 3, { ...BEST, place: 'low', maxOnHuman: 99 }, BEST, 'C-lowlay  focal arranges best, lays low cards'),
-  focalTable(4, 3, { ...BEST, place: 'any', maxOnHuman: 99 }, BEST, 'C-anylay  focal arranges best, lays any match'),
-  focalTable(4, 3, { ...NONE, arrange: 'takeAll' }, BEST, 'C-takeAll focal takes every öppet up (empty places allowed)', { ...RULES, emptyPlacesAllowed: true }),
+  focalTable(4, 3, { ...BEST, lägg: 'low', maxOnHuman: 99 }, BEST, 'C-lowlay  focal arranges best, lays low cards'),
+  focalTable(4, 3, { ...BEST, lägg: 'any', maxOnHuman: 99 }, BEST, 'C-anylay  focal arranges best, lays any match'),
+  focalTable(4, 3, { ...NONE, arrange: 'takeAll' }, BEST, 'C-takeAll focal takes every öppet up (empty platser allowed)', { ...RULES, emptyPlatserAllowed: true }),
   // D: being laid on. Three players lay low cards on anyone; the focal seat keeps or takes up.
-  focalTable(4, 3, BEST, { ...BEST, place: 'low', maxOnHuman: 99 }, 'D-keep    others lay low; focal keeps stacks'),
-  focalTable(4, 3, { ...BEST, takeExtras: true }, { ...BEST, place: 'low', maxOnHuman: 99 }, 'D-take    others lay low; focal takes extras up'),
+  focalTable(4, 3, BEST, { ...BEST, lägg: 'low', maxOnHuman: 99 }, 'D-keep    others lay low; focal keeps what is laid on it'),
+  focalTable(4, 3, { ...BEST, takeExtras: true }, { ...BEST, lägg: 'low', maxOnHuman: 99 }, 'D-take    others lay low; focal takes extras up'),
   // E: a stand-in for a new human in seat 0 (level 2 play, arranges best, never
   // lays, keeps whatever is laid on it) against three bots of one level, with
   // the bots' proposed policy, and with the same policy minus laying on seat 0.
@@ -436,6 +481,33 @@ const SCENARIOS: Scenario[] = [
       levels: () => [2, level, level, level],
       policies: () => [{ ...BEST, takeExtras: true }, LEVEL_POLICY[level], LEVEL_POLICY[level], LEVEL_POLICY[level]],
       focal: () => 0,
+    },
+  ]),
+  // EF: the E scenarios again, under the procedure the product owner decided (F-1, Q-15).
+  ...([2, 4] as BotLevel[]).flatMap((level): Scenario[] => [
+    {
+      name: `EF${level}-lay   F-1: human stand-in vs 3×L${level}, bots lay on it (cap ${LEVEL_POLICY[level].maxOnHuman} each)`,
+      players: 4,
+      levels: () => [2, level, level, level],
+      policies: () => [BEST, LEVEL_POLICY[level], LEVEL_POLICY[level], LEVEL_POLICY[level]],
+      focal: () => 0,
+      procedure: 'F-1',
+    },
+    {
+      name: `EF${level}-spare F-1: human stand-in vs 3×L${level}, bots never lay on it`,
+      players: 4,
+      levels: () => [2, level, level, level],
+      policies: () => [BEST, ...same(3, { ...LEVEL_POLICY[level], maxOnHuman: 0 })],
+      focal: () => 0,
+      procedure: 'F-1',
+    },
+    {
+      name: `EF${level}-take  F-1: human stand-in takes extras up, bots lay on it`,
+      players: 4,
+      levels: () => [2, level, level, level],
+      policies: () => [{ ...BEST, takeExtras: true }, LEVEL_POLICY[level], LEVEL_POLICY[level], LEVEL_POLICY[level]],
+      focal: () => 0,
+      procedure: 'F-1',
     },
   ]),
 ];
@@ -466,14 +538,15 @@ function runScenario(sc: Scenario, games: number, baseSeed: number): void {
   const humanReceives = tally();
   const moves: number[] = [];
   let stalls = 0;
-  let placements = 0;
+  let laid = 0;
   let rounds = 0;
+  let humanAnswered = 0;
   let dragstapeln = 0;
 
   for (let i = 0; i < games; i++) {
     const seed = baseSeed + i;
     const levels = sc.levels(i);
-    const r = playGame(seed, levels, sc.policies(i), rules);
+    const r = playGame(seed, levels, sc.policies(i), rules, sc.procedure ?? 'rundor');
     if (r.stalled) {
       stalls++;
       continue;
@@ -500,12 +573,13 @@ function runScenario(sc: Scenario, games: number, baseSeed: number): void {
       focalSg.n++;
       if (r.skitgubbe === sc.focal(i)) focalSg.k++;
     }
-    if (r.prep) {
-      rounds += r.prep.rounds;
+    if (r.förberedelse) {
+      rounds += r.förberedelse.rounds;
+      if (r.förberedelse.humanAnswered) humanAnswered++;
       for (let to = 0; to < sc.players; to++) {
         let got = 0;
-        for (let from = 0; from < sc.players; from++) got += r.prep.placements[from][to];
-        placements += got;
+        for (let from = 0; from < sc.players; from++) got += r.förberedelse.laid[from][to];
+        laid += got;
         const t = got > 0 ? receivedSg : notReceivedSg;
         t.n++;
         if (r.skitgubbe === to) t.k++;
@@ -530,7 +604,9 @@ function runScenario(sc: Scenario, games: number, baseSeed: number): void {
   }
   if (sc.focal) console.log(`  focal seat is skitgubbe ${pct(focalSg)}`);
   if (receivedSg.n > 0) {
-    console.log(`  per game: ${(placements / done).toFixed(2)} cards laid on opponents, ${(rounds / done).toFixed(2)} rounds with action`);
+    const unit = sc.procedure === 'F-1' ? 'steps' : 'rounds';
+    console.log(`  per game: ${(laid / done).toFixed(2)} cards laid on opponents, ${(rounds / done).toFixed(2)} ${unit} with action`);
+    if (sc.procedure === 'F-1') console.log(`  seat 0 answered (F-1) in ${((100 * humanAnswered) / done).toFixed(1)}% of games`);
     console.log(`  seat 0 (the human's seat) is laid on in ${pct(humanReceives)} of games`);
     console.log(`  skitgubbe if laid on ${pct(receivedSg)}, if not ${pct(notReceivedSg)}`);
   }
