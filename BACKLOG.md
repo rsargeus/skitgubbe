@@ -187,7 +187,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-022 | Verify every v1 acceptance criterion against code, tests and the live site; tick what holds, file a bug for what does not | E-6 | qa | `done` — 51 hold, 9 do not, 8 not checked; `docs/qa/S-022.md`. After the product owner's decision Q-14, S-008's criterion 3 holds under corrected wording, so 52 hold and 8 do not |
 | S-016 | `Förberedelserundan`: the player arranges their cards, and may place cards on the opponents', before the first move | E-3 | several | `in progress` |
 | B-005 | Bots can livelock the game when only bots are left | E-4 | backend | `todo` — added with the product owner's approval 2026-12-24 |
-| B-006 | A player can finish on `fyra lika` with their last `dolt bordskort` | E-3 | backend | `todo` — added with the product owner's approval 2026-12-24 |
+| B-006 | A player can finish on `fyra lika` with their last `dolt bordskort` | E-3 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-006.1-fyra-lika-dolt` |
 
 **Tasks:**
 
@@ -217,7 +217,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016.6 | The UI, from the approved prototype and art | `proposed` — frontend |
 | S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
 | B-005.1 | A regression test that reproduces the livelock (the design note gives seeds), then the fix in the bots | `todo` — backend |
-| B-006.1 | A test for finishing on `fyra lika` with the last `dolt bordskort`, then the fix in the engine | `todo` — backend |
+| B-006.1 | A test for finishing on `fyra lika` with the last `dolt bordskort`, then the fix in the engine | `done` — backend |
 
 Each S-022 task ticks the criteria that hold, with the test or file that proves it, and files a bug for each one that does not. A criterion that can only be checked by hand on a phone is marked so, for the product owner to check.
 
@@ -246,6 +246,11 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
   - History: the work was first done on three branches, `backlog/S-021-backlog-from-history`, `techlead/S-021.3-hard-rules-and-roles` and `techlead/S-021.4-backlog-replaces-issues`. At the product owner's request they were squashed into one commit on the branch above, so that the wording `guard` blocked never reaches `master`'s history, and then deleted. The old branches were public on GitHub until then.
   - At the product owner's request (2026-09-28), every commit in the repository was rewritten to the product owner's anonymous GitHub address and account name, and every commit hash in this file was updated to the rewritten history.
   - Verdict: ready to merge.
+
+- **S-022**, branch `qa/S-022-verify-v1`. Documentation only: `docs/qa/S-022.md`. Checked: the verdicts against the code for the three most serious findings (B-006 in `vändDoltBordskort`, B-009 `plansEndgame` never read, B-005 reproduced at 75 of 1,000 games); that "not checked" is never reported as passing; that the report says nothing about the environment beyond the missing browser. `guard`: PASS. Verdict: merge.
+- **S-016.0**, branch `game-designer/S-016.0-forberedelse`. A design note and a simulation script outside `game/src`, not part of the build or the suite. Checked: the script gives bots only a `PlayerView` and a view of what is public at the table; renaming changed no output on the same seeds; the decisions table matches the product owner's answers. `guard`: first pass BLOCK on terms (hard rule 9), fixed; second pass BLOCK only pending confirmation that Q-22 to Q-24 are the product owner's own decisions, which the techlead confirmed: the product owner answered them in their own chat on 2026-12-28. Verdict: merge.
+- **S-022, backlog**, branch `techlead/S-022-results-and-decisions`. `guard`: BLOCK on a stray S-021 commit (dropped; the worktree path is excluded locally instead), on terms (fixed), and on the confirmation above. The ticks cite `docs/qa/S-022.md`, so that branch is merged first.
+- **B-006.1**, branch `backend/B-006.1-fyra-lika-dolt`. Tests first (`43acc63`), approved by the techlead after confirming that the two new failing tests fail only because of the bug; three more guard the fix against overreach. Fix (`04f75a2`): `vändDoltBordskort` now also refuses a last card that completes `fyra lika`, with the same `makesFyraLika` check as the hand path. Test file unchanged by the fix. `guard` flagged "the pile" in test names (hard rule 9); the techlead renamed three test names to `högen` in a separate, listed commit with no assertion changes. Suite: 63 tests pass. Note: comments in `moves.ts` and `bot.ts` and one bot test name still say "the pile"; left for a later clean-up. Verdict: merge.
 
 **Statistics:** —
 
@@ -398,7 +403,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 | B-009 | Level 5 (Hajen) plays exactly like level 4: `plansEndgame` is never read | S-022, S-016.0 | `open` |
 | B-008 | Why `chansa` is disabled is shown only as a tooltip, which phones never show | S-022 | `open` |
 | B-007 | CI runs on pushes to `master` and on pull requests only, not on task branches | S-022 | `open` |
-| B-006 | A player can finish on `fyra lika` by turning their last `dolt bordskort` (`moves.ts`, `vändDoltBordskort`) | S-022 | `todo` — sprint 6 |
+| B-006 | A player can finish on `fyra lika` by turning their last `dolt bordskort` (`moves.ts`, `vändDoltBordskort`) | S-022 | `done` — sprint 6 |
 | B-005 | With only bots left, levels 2 to 5 livelock in 2 to 9 % of games: the last players repeat the same moves forever. The thirty bot-vs-bot games miss it | S-016.0; reproduced by the techlead | `todo` — sprint 6 |
 | B-004 | The rules site serves every file in the repository, for example `skitgubbe.nu/CONTEXT.md` and `skitgubbe.nu/game/package.json`, because its Pages project deploys the repo root with no build. Harmless while the repository is public; it would expose everything if the repository were made private | Sprint 6, while checking the domain | `open`, see Q-12 |
 | B-003 | The rules page's Play link pointed to spel.skitgubbe.nu, which does not exist | Sprint 5, while updating the domain | `done` — `16db540` |
