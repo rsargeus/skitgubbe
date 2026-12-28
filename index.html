@@ -869,14 +869,15 @@
       <h3 data-i18n="prep.h3prepround">Förberedelserundan</h3>
       <p data-i18n="prep.prepround.p">Innan spelet börjar får varje spelare fritt flytta kort. Rundan pågår tills alla är nöjda – man frågar runt bordet.</p>
       <ul class="rules-list" style="margin-top: 14px;">
-        <li data-i18n="prep.rule1">Flytta fritt kort mellan hand och egna öppna bordskort.</li>
-        <li data-i18n-html="prep.rule2">Lägg ett handkort på <strong>valfri motståndares</strong> öppna bordskort – de får då 2 kort eller fler på samma plats. Du drar ett nytt kort från stapeln, men <strong>max 3 på handen</strong>.</li>
-        <li data-i18n="prep.rule3">Motståndaren får fritt hantera sina öppna bordskort, t.ex. ta upp dem till handen.</li>
+        <li data-i18n="prep.rule1">Flytta fritt kort mellan hand och egna öppna bordskort – men varje plats ska alltid ha minst ett kort.</li>
+        <li data-i18n-html="prep.rule2">Lägg ett handkort på <strong>valfri motståndares</strong> öppna bordskort <strong>av samma valör</strong> – de får då 2 kort eller fler på samma plats. Du drar ett nytt kort från stapeln, men <strong>max 3 på handen</strong>.</li>
+        <li data-i18n="prep.rule3">Motståndaren får ta upp extra kort från sina öppna bordskort till handen – men varje plats behåller minst ett kort.</li>
         <li data-i18n="prep.rule4">Man kan ha fler än 3 kort på handen om de extra kommer från egna öppna bordskort – men aldrig från dragstapeln.</li>
+        <li data-i18n="prep.rule5">Flera kort på samma plats spelas som vanliga öppna bordskort av samma valör – ett eller alla på en gång.</li>
       </ul>
 
       <h3 data-i18n="prep.h3start">Vem börjar?</h3>
-      <p data-i18n-html="prep.start.p">Den spelare med <strong>lägsta kortet på hand</strong> börjar. Lika valör? Jämför näst lägsta – och så vidare tills någon har ett lägre kort.</p>
+      <p data-i18n-html="prep.start.p">Den spelare med <strong>lägsta kortet på hand</strong> när förberedelserundan är klar börjar. Lika valör? Jämför näst lägsta – och så vidare tills någon har ett lägre kort.</p>
     </div>
     <div style="text-align:right; margin-top:14px;"><a href="#spelgang" style="color:var(--gold); font-size:0.88rem; font-weight:500; text-decoration:none; opacity:0.7;" data-i18n="prep.next">Spelgång →</a></div>
   </section>
@@ -906,7 +907,7 @@
         <div style="background:rgba(0,0,0,0.2); border:1px solid rgba(212,168,83,0.2); border-top:3px solid rgba(212,168,83,0.5); border-radius:0 0 10px 10px; padding:20px;">
           <div style="font-size:1.6rem; margin-bottom:8px;">🎲</div>
           <div style="font-family:'Playfair Display',serif; color:var(--gold); font-size:1rem; font-weight:700; margin-bottom:8px;" data-i18n="gameplay.gamble.title">Chansa</div>
-          <p style="font-size:0.88rem; opacity:0.8; line-height:1.55;" data-i18n-html="gameplay.gamble.desc">Vänd upp översta kortet från stapeln. Tillräckligt högt → lägg det. För lågt → ta hela högen.</p>
+          <p style="font-size:0.88rem; opacity:0.8; line-height:1.55;" data-i18n-html="gameplay.gamble.desc">Vänd upp översta kortet från stapeln. Tillräckligt högt → lägg det, sedan går turen vidare. För lågt → ta hela högen.</p>
           <p style="font-size:0.8rem; opacity:0.5; margin-top:8px; font-style:italic;" data-i18n="gameplay.gamble.hint">Kräver dragstapel kvar</p>
         </div>
       </div>
@@ -1157,12 +1158,13 @@
       'prep.hiddenhint': '↕ kept secret',
       'prep.h3prepround': 'Preparation round',
       'prep.prepround.p': 'Before play begins, each player may freely move cards. The round continues until everyone is satisfied – ask around the table.',
-      'prep.rule1': 'Freely move cards between your hand and your own open table cards.',
-      'prep.rule2': 'Place a hand card onto <strong>any opponent\'s</strong> open table cards – they then have 2+ cards there. You draw a replacement, but <strong>max 3 in hand</strong>.',
-      'prep.rule3': 'The opponent may freely manage their open table cards, e.g. pick them up into their hand.',
+      'prep.rule1': 'Freely move cards between your hand and your own open table cards – but every spot always keeps at least one card.',
+      'prep.rule2': 'Place a hand card onto <strong>any opponent\'s</strong> open table card <strong>of the same rank</strong> – they then have 2+ cards there. You draw a replacement, but <strong>max 3 in hand</strong>.',
+      'prep.rule3': 'The opponent may pick extra cards up from their open table cards into their hand – but every spot keeps at least one card.',
       'prep.rule4': 'You can have more than 3 cards in hand if extras come from your own open table cards – but never from the draw pile.',
+      'prep.rule5': 'Several cards on the same spot are played like ordinary open table cards of the same rank – one or all at once.',
       'prep.h3start': 'Who goes first?',
-      'prep.start.p': 'The player with the <strong>lowest card in hand</strong> goes first. Same rank? Compare the next lowest – and so on until someone has a lower card.',
+      'prep.start.p': 'The player with the <strong>lowest card in hand</strong> once the preparation round is over goes first. Same rank? Compare the next lowest – and so on until someone has a lower card.',
       'prep.next': 'Gameplay →',
 
       'gameplay.h2': 'Gameplay',
@@ -1174,7 +1176,7 @@
       'gameplay.take.desc': "Can't or won't play? Pick up the whole pile. Next player <strong>plays freely</strong>.",
       'gameplay.take.hint': 'Always allowed',
       'gameplay.gamble.title': 'Gamble',
-      'gameplay.gamble.desc': 'Flip the top card from the draw pile. High enough → play it. Too low → take the whole pile.',
+      'gameplay.gamble.desc': 'Flip the top card from the draw pile. High enough → play it, and the turn passes. Too low → take the whole pile.',
       'gameplay.gamble.hint': 'Requires draw pile',
       'gameplay.rule1': 'Cards removed from play (via 10 or four of a kind) <strong>never</strong> come back.',
       'gameplay.rule2': 'If your gamble fails, you take the pile <strong>including</strong> the gambled card – even if you had playable hand cards.',
