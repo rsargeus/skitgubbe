@@ -16,7 +16,7 @@ FÖRBEREDELSER:
 
 FÖRBEREDELSERUNDAN:
 Innan spelet börjar får varje spelare fritt flytta kort tills alla är nöjda.
-- Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort, eller lägg ett handkort av samma valör ovanpå ett eget öppet bordskort. Varje plats ska alltid ha minst ett kort.
+- Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort som ligger ensamt på sin plats, eller lägg ett handkort av samma valör ovanpå ett eget öppet bordskort. Varje plats ska alltid ha minst ett kort.
 - Lägg ett handkort på en motståndares öppna bordskort av samma valör – de får då flera kort på samma plats. Efter varje sådant kort drar du från stapeln upp till 3 kort på handen, aldrig fler.
 - Motståndaren får ta upp extra kort som lagts på deras platser till handen, men varje plats behåller minst ett kort.
 - Man kan ha fler än 3 kort på handen om de extra kommer från egna öppna bordskort – men aldrig från dragstapeln.
@@ -27,7 +27,7 @@ SPELGÅNG:
 Spelarna turas om medsols. På sin tur väljer man ett av tre alternativ:
 1. Lägg kort: Lägg ett eller flera kort av samma valör, lika högt eller högre än det senast spelade.
 2. Ta hela högen: Om du inte kan eller vill lägga tar du upp hela högen till din hand. Nästa spelare får lägga vad den vill.
-3. Chansa: Vänd upp översta kortet från dragstapeln. Är det tillräckligt högt? Lägg det på högen – sedan går turen vidare till nästa spelare. (Är det en 10:a eller blir det fyra lika försvinner högen och du lägger igen, som vanligt.) Är det för lågt? Ta hela högen inklusive det chansade – även om du hade handkort som gått att lägga. Chansning är bara möjligt medan dragstapeln finns kvar.
+3. Chansa (en gång per tur): Vänd upp översta kortet från dragstapeln. Är det tillräckligt högt? Lägg det på högen – sedan går turen vidare till nästa spelare. (Är det en 10:a eller blir det fyra lika försvinner högen och du lägger igen, som vanligt.) Är det för lågt? Ta hela högen inklusive det chansade – även om du hade handkort som gått att lägga. Chansning är bara möjligt medan dragstapeln finns kvar.
 
 KORTENS ORDNING UNDER SPELET:
 1. Handkort – håll alltid minst 3 på handen (dra efter varje spelat kort medan stapeln finns).

@@ -47,5 +47,5 @@ Every card that has been turned face up in front of everyone: cards laid on `hö
 _Avoid_: seen cards, discard history, card count
 
 **Förberedelserundan**:
-The phase before play starts, where players move cards freely between their hand and their own `öppna bordskort`, and may place a hand card onto an opponent's `öppet bordskort` of the same rank. Every place keeps at least one card; several cards on one place are all the same rank and are played like any `öppna bordskort`.
+The phase before play starts, where players move cards freely between their hand and their own `öppna bordskort`, and may place a hand card onto an opponent's `öppet bordskort` of the same rank. Every `plats` keeps at least one card; several cards on one `plats` are all the same rank and are played like any `öppna bordskort`.
 _Avoid_: setup phase, prep round
