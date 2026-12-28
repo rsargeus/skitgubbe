@@ -110,16 +110,16 @@ The rules engine and the table: from the deal to a crowned `skitgubbe`. The engi
   - **Decided 2026-09-27 (Q-10):** bots place cards on the human player's `öppna bordskort` on every level.
   - **Decided 2026-09-27 (Q-11):** the same-rank rule is added to the rules text in `functions/ask.js` and on the rules page, in Swedish and English, before the engine implements it (S-016.1).
   - Design note: `docs/design/S-016.0-forberedelserundan.md`. Where it differs from the decisions below, the decisions win.
-  - **Decided 2026-12-27 (Q-15, F-1), the procedure:** the human player moves freely, with no limit, and presses Klar. Then every bot makes its moves, and whatever changed on the human's places is shown clearly. If a bot touched the human's cards, the human may answer once and press Klar again; otherwise play starts. Bots have a cap **per game** on how many cards they lay on the human, so preparation always ends. No rounds for the human to learn. This suits one human at the table; online play would need it redesigned.
-  - **Decided 2026-12-27 (Q-16, F-2):** every place keeps at least one card. Only extra cards may be taken up from a place.
-  - **Decided 2026-12-27 (Q-17, F-3):** with their own cards a player may swap a hand card with the single card on a place, take extras up, and lay a same-rank hand card on their own place without drawing. A different rank on a place is not allowed, nor swapping away a stacked place.
-  - **Decided 2026-12-28 (Q-18, F-4):** a stacked place plays like any `öppna bordskort` of that rank, one or all of its cards at once; the `dolt bordskort` beneath shows face down once all of them are played.
-  - **Decided 2026-12-28 (Q-19, F-5):** any rank may be laid on an opponent's matching place, the 2, the 10 and the A included.
+  - **Decided 2026-12-27 (Q-15, F-1), the procedure:** the human player moves freely, with no limit, and presses Klar. Then every bot makes its moves, and whatever changed on the human's `platser` is shown clearly. If a bot touched the human's cards, the human may answer once and press Klar again; otherwise play starts. Bots have a cap **per game** on how many cards they lay on the human, so preparation always ends. No rounds for the human to learn. This suits one human at the table; online play would need it redesigned.
+  - **Decided 2026-12-27 (Q-16, F-2):** every `plats` keeps at least one card. Only extra cards may be taken up from a `plats`.
+  - **Decided 2026-12-27 (Q-17, F-3):** with their own cards a player may swap a hand card with the single card on a `plats`, take extras up, and lay a same-rank hand card on their own `plats` without drawing. A different rank on a `plats` is not allowed, nor swapping away a `plats` that holds several cards.
+  - **Decided 2026-12-28 (Q-18, F-4):** a `plats` with several cards plays like any `öppna bordskort` of that rank, one or all of its cards at once; the `dolt bordskort` beneath shows face down once all of them are played.
+  - **Decided 2026-12-28 (Q-19, F-5):** any rank may be laid on an opponent's matching `plats`, the 2, the 10 and the A included.
   - **Decided 2026-12-28 (Q-20, F-6):** after each card laid on an opponent, the player draws up to 3 in hand, never beyond; with 3 or more in hand they draw nothing; with `dragstapeln` empty they may still lay.
   - **Decided 2026-12-28 (Q-21, F-7):** the player with the lowest hand card **after** `förberedelserundan` starts.
-  - **Decided 2026-12-28 (Q-22, F-8):** cards taken up from a place count as `sedda kort`; bots may remember who took which card up.
+  - **Decided 2026-12-28 (Q-22, F-8):** cards taken up from a `plats` count as `sedda kort`; bots may remember who took which card up.
   - **Decided 2026-12-28 (Q-23, F-10):** no undo. The first time in a game a player lays on an opponent, they confirm it; moves among their own cards can always be redone.
-  - **Decided 2026-12-28 (Q-24), the bots:** levels 2 to 5 put their best three cards on their places, lay only 3 to 9 on others, and take up extras laid on them except 2s and 10s; levels 4 and 5 never give anyone a stack of three. Level 1 is sloppy: it skips arranging about a quarter of the time, misses half its chances to lay, may lay away good cards, and never takes anything up. A bot lays at most 1 card on the human per game on levels 1 to 3, and at most 2 on levels 4 and 5.
+  - **Decided 2026-12-28 (Q-24), the bots:** levels 2 to 5 put their best three cards on their `platser`, lay only 3 to 9 on others, and take up extras laid on them except 2s and 10s; levels 4 and 5 never give anyone three cards on one `plats`. Level 1 is sloppy: it skips arranging about a quarter of the time, misses half its chances to lay, may lay away good cards, and never takes anything up. A bot lays at most 1 card on the human per game on levels 1 to 3, and at most 2 on levels 4 and 5.
 
 ### E-4 Bots
 
@@ -184,7 +184,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | ID | Story | Epic | Role | Status |
 |---|---|---|---|---|
 | S-021 | The backlog is in `BACKLOG.md` | E-6 | techlead | `done` — requested directly by the product owner on 2026-09-27, before sprint 6 was proposed; merged 2026-09-28 from branch `techlead/S-021-backlog-and-way-of-working` |
-| S-022 | Verify every v1 acceptance criterion against code, tests and the live site; tick what holds, file a bug for what does not | E-6 | qa | `done` — 51 hold, 9 do not, 8 not checked; `docs/qa/S-022.md` |
+| S-022 | Verify every v1 acceptance criterion against code, tests and the live site; tick what holds, file a bug for what does not | E-6 | qa | `done` — 51 hold, 9 do not, 8 not checked; `docs/qa/S-022.md`. After the product owner's decision Q-14, S-008's criterion 3 holds under corrected wording, so 52 hold and 8 do not |
 | S-016 | `Förberedelserundan`: the player arranges their cards, and may place cards on the opponents', before the first move | E-3 | several | `in progress` |
 | B-005 | Bots can livelock the game when only bots are left | E-4 | backend | `todo` — added with the product owner's approval 2026-12-24 |
 | B-006 | A player can finish on `fyra lika` with their last `dolt bordskort` | E-3 | backend | `todo` — added with the product owner's approval 2026-12-24 |
@@ -209,11 +209,11 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-022.10 | Verify S-014, resuming a game (GH #10) | `done` |
 | S-022.11 | Verify S-015, English and the language toggle (GH #11) | `done` |
 | S-016.0 | Design note: how each bot level prepares its cards and places cards on opponents; simulation of how `förberedelserundan` changes the game; a playtest plan | `done` — game-designer |
-| S-016.1 | The rules text in `functions/ask.js` and `index.html`, Swedish and English, and `CONTEXT.md`: the same-rank rule (Q-8), stacked places (Q-9), the decisions Q-15 to Q-23, and what happens after a successful `chansa` (Q-14). The product owner sees the exact wording before it is merged | `proposed` — techlead |
+| S-016.1 | The rules text in `functions/ask.js` and `index.html`, Swedish and English, and `CONTEXT.md`: the same-rank rule (Q-8), several cards on one `plats` (Q-9), the decisions Q-15 to Q-23, and what happens after a successful `chansa` (Q-14). The product owner sees the exact wording before it is merged | `proposed` — techlead |
 | S-016.2 | Clickable prototype of `förberedelserundan`, for the product owner's approval | `proposed` — ux |
-| S-016.3 | How stacked cards on one `öppet bordskort` look | `proposed` — game-artist |
+| S-016.3 | How several cards on one `plats` look | `proposed` — game-artist |
 | S-016.4 | `Förberedelserundan` in the engine, test first | `proposed` — backend |
-| S-016.5 | The bots' preparation, per level, test first | `proposed` — backend |
+| S-016.5 | How the bots play `förberedelserundan`, per level, test first | `proposed` — backend |
 | S-016.6 | The UI, from the approved prototype and art | `proposed` — frontend |
 | S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
 | B-005.1 | A regression test that reproduces the livelock (the design note gives seeds), then the fix in the bots | `todo` — backend |
@@ -372,7 +372,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 13. ~~**Q-13** Do B-005 (livelock) and B-006 (finishing on `fyra lika`) join sprint 6?~~ Answered 2026-12-24: yes, both.
 14. ~~**Q-14** After a successful `chansa`, does the player play again or does the turn pass?~~ Answered 2026-12-24: the turn passes, as the game does today; the rules text must say so clearly (S-016.1). S-008's criterion is corrected.
-15. ~~**Q-15** to **Q-24**: the procedure of `förberedelserundan`, what a player may do with places, drawing, who starts, `sedda kort`, undo, and how bots prepare.~~ Answered 2026-12-27 and 2026-12-28. Moved into S-016.
+15. ~~**Q-15** to **Q-24**: the procedure of `förberedelserundan`, what a player may do with their `platser`, drawing, who starts, `sedda kort`, undo, and how bots prepare.~~ Answered 2026-12-27 and 2026-12-28. Moved into S-016.
 25. ~~**Q-25** Must a saved game be exportable as JSON (S-014)?~~ Answered 2026-12-24: yes, but later: S-023.
 
 ## Later
@@ -389,6 +389,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 | ID | Bug | Found | Status |
 |---|---|---|---|
+| B-015 | The engine accepts six players, but 6 × 9 = 54 cards cannot be dealt from 52; the app offers at most four, so nothing breaks today | S-016.0 | `open` |
 | B-014 | The test "is unavailable twice in one turn" (`engine.test.ts:206`) can never fail | S-022 | `open` |
 | B-013 | Level 3 becomes `skitgubbe` more often than level 2 in simulation; likely its `chansa` rule of thumb | S-016.0 | `open` |
 | B-012 | English UI says "stand over" and "face-down card"; the rules page says "skip your turn" and "hidden table cards" | S-022 | `open` |
