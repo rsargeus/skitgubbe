@@ -381,9 +381,9 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 13. ~~**Q-13** Do B-005 (livelock) and B-006 (finishing on `fyra lika`) join sprint 6?~~ Answered 2026-12-24: yes, both.
 14. ~~**Q-14** After a successful `chansa`, does the player play again or does the turn pass?~~ Answered 2026-12-24: the turn passes, as the game does today; the rules text must say so clearly (S-016.1). S-008's criterion is corrected.
 15. ~~**Q-15** to **Q-24**: the procedure of `förberedelserundan`, what a player may do with their `platser`, drawing, who starts, `sedda kort`, undo, and how bots prepare.~~ Answered 2026-12-27 and 2026-12-28. Moved into S-016.
+25. ~~**Q-25** Must a saved game be exportable as JSON (S-014)?~~ Answered 2026-12-24: yes, but later: S-023.
 26. **Q-26** G-1: when the human answers after the bots' moves in `förberedelserundan`, may they lay cards on the bots, or only handle their own cards? `game-designer` recommends own cards only, because a lay in the answer can never be answered.
 27. **Q-27** B-016: what does a player do whose only cards are forbidden finishers when `högen` is empty and nobody else can play?
-25. ~~**Q-25** Must a saved game be exportable as JSON (S-014)?~~ Answered 2026-12-24: yes, but later: S-023.
 
 ## Later
 
