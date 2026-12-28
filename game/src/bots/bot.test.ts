@@ -147,6 +147,112 @@ describe('level 4, Taktiker', () => {
   });
 });
 
+describe('going round in circles (B-005)', () => {
+  const SUIT_ORDER = ['hearts', 'diamonds', 'clubs', 'spades'] as const;
+
+  /**
+   * Sedda kort as the same ranks laid over and over: `ranks` repeated `times`
+   * times. The suits change from one round to the next, because in a real
+   * cycle the same ranks come back but not always the same cards.
+   */
+  function rounds(ranks: Rank[], times: number): Card[] {
+    const seen: Card[] = [];
+    for (let round = 0; round < times; round++) {
+      for (const rank of ranks) seen.push(card(rank, SUIT_ORDER[round % 4]));
+    }
+    return seen;
+  }
+
+  // Seed 23, two level 2 bots: one plays 6, the other two aces one at a time,
+  // the first matches with its own ace, and the 6 comes back. 16 cards is four
+  // rounds of that.
+  const looping = rounds(['6', 'A', 'A', 'A'], 4);
+
+  /** Two players left, dragstapeln empty, a 6 alone on högen. */
+  function endgame(overrides: Partial<PlayerView>): PlayerView {
+    return view({
+      högen: [card('6', 'spades')],
+      dragstapelnCount: 0,
+      opponents: [{ id: 0, name: 'P0', handCount: 8, öppnaBordskort: [], doldaBordskortCount: 3, finished: false }],
+      ...overrides,
+    });
+  }
+
+  const levels: BotLevel[] = [2, 3, 4, 5];
+
+  it('plays its usual lowest card when sedda kort show no cycle', () => {
+    for (const level of levels) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const move = decideMove(endgame({ hand: [card('7'), card('9'), card('K'), card('3')] }), level, seededRng(seed));
+        expect(move, `level ${level}`).toEqual({ type: 'play', rank: '7', count: 1 });
+      }
+    }
+  });
+
+  it('breaks the cycle by varying its play once the same ranks have come round', () => {
+    for (const level of levels) {
+      const chosen = new Set<Rank>();
+      for (let seed = 1; seed <= 50; seed++) {
+        const move = decideMove(
+          endgame({ hand: [card('7'), card('9'), card('K'), card('3')], seddaKort: looping }),
+          level,
+          seededRng(seed),
+        );
+        // Never gives up a playable hand: varying means laying another card,
+        // not taking högen.
+        expect(move.type, `level ${level}`).toBe('play');
+        if (move.type === 'play') {
+          expect(['7', '9', 'K'], `level ${level}`).toContain(move.rank);
+          chosen.add(move.rank);
+        }
+      }
+      // The same position must not always produce the same answer, or the
+      // cycle just starts again.
+      expect(chosen.size, `level ${level}`).toBeGreaterThan(1);
+    }
+  });
+
+  it('lays every card of the rank it picks while breaking a cycle', () => {
+    for (const level of levels) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const move = decideMove(
+          endgame({ hand: [card('5'), card('A', 'hearts'), card('A', 'diamonds')], seddaKort: looping }),
+          level,
+          seededRng(seed),
+        );
+        expect(move, `level ${level}`).toEqual({ type: 'play', rank: 'A', count: 2 });
+      }
+    }
+  });
+
+  it('does not mistake a short repetition for a cycle', () => {
+    // Twelve cards, three rounds of four: not enough to call it a cycle.
+    for (const level of levels) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const move = decideMove(
+          endgame({ hand: [card('7'), card('9'), card('K'), card('3')], seddaKort: rounds(['6', 'A', 'A', 'A'], 3) }),
+          level,
+          seededRng(seed),
+        );
+        expect(move, `level ${level}`).toEqual({ type: 'play', rank: '7', count: 1 });
+      }
+    }
+  });
+
+  it('does not look for a cycle while dragstapeln still has cards', () => {
+    // Every play from the hand draws from dragstapeln, so no position can come
+    // back until it is empty.
+    for (let seed = 1; seed <= 20; seed++) {
+      const move = decideMove(
+        endgame({ hand: [card('7'), card('9'), card('K'), card('3')], seddaKort: looping, dragstapelnCount: 5 }),
+        2,
+        seededRng(seed),
+      );
+      expect(move).toEqual({ type: 'play', rank: '7', count: 1 });
+    }
+  });
+});
+
 describe('level 5, Hajen', () => {
   it('avoids being left holding a card it may not finish on', () => {
     const move = decideMove(
