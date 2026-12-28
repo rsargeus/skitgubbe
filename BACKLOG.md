@@ -186,7 +186,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-021 | The backlog is in `BACKLOG.md` | E-6 | techlead | `done` — requested directly by the product owner on 2026-09-27, before sprint 6 was proposed; merged 2026-09-28 from branch `techlead/S-021-backlog-and-way-of-working` |
 | S-022 | Verify every v1 acceptance criterion against code, tests and the live site; tick what holds, file a bug for what does not | E-6 | qa | `done` — 51 hold, 9 do not, 8 not checked; `docs/qa/S-022.md`. After the product owner's decision Q-14, S-008's criterion 3 holds under corrected wording, so 52 hold and 8 do not |
 | S-016 | `Förberedelserundan`: the player arranges their cards, and may place cards on the opponents', before the first move | E-3 | several | `in progress` |
-| B-005 | Bots can livelock the game when only bots are left | E-4 | backend | `todo` — added with the product owner's approval 2026-12-24 |
+| B-005 | Bots can livelock the game when only bots are left | E-4 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-005.1-livelock` |
 | B-006 | A player can finish on `fyra lika` with their last `dolt bordskort` | E-3 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-006.1-fyra-lika-dolt` |
 
 **Tasks:**
@@ -216,7 +216,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016.5 | How the bots play `förberedelserundan`, per level, test first | `proposed` — backend |
 | S-016.6 | The UI, from the approved prototype and art | `proposed` — frontend |
 | S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
-| B-005.1 | A regression test that reproduces the livelock (the design note gives seeds), then the fix in the bots | `todo` — backend |
+| B-005.1 | A regression test that reproduces the livelock, then the fix in the bots | `done` — backend |
 | B-006.1 | A test for finishing on `fyra lika` with the last `dolt bordskort`, then the fix in the engine | `done` — backend |
 
 Each S-022 task ticks the criteria that hold, with the test or file that proves it, and files a bug for each one that does not. A criterion that can only be checked by hand on a phone is marked so, for the product owner to check.
@@ -229,7 +229,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 | The game's test suite | verified 2026-12-24: 58 tests, all pass | S-022 |
 | game.skitgubbe.nu and skitgubbe.nu reachable | verified 2026-12-24: both return 200 | S-022 |
 | The GitHub issues, read-only | verified 2026-09-27: public API, no token needed | S-021 |
-| Branch previews on Cloudflare, for both projects | verified 2026-09-27: `<branch alias>.skitgubbe-game.pages.dev` and `<branch alias>.skitgubbe.pages.dev` return 200; the alias is the branch name lower-cased, non-alphanumerics as `-`, cut to 28 characters | S-016.2, S-016.3, S-016.7 |
+| Branch previews on Cloudflare, for both projects | **failing** 2026-12-28: a pushed branch got no preview on either project (O-006). Verified working 2026-09-27: `<branch alias>.skitgubbe-game.pages.dev` and `<branch alias>.skitgubbe.pages.dev` return 200; the alias is the branch name lower-cased, non-alphanumerics as `-`, cut to 28 characters | S-016.2, S-016.3, S-016.7 |
 | The rules text may change | approved by the product owner 2026-09-27 (Q-11) | S-016.1 |
 | House rules for `förberedelserundan` | decided 2026-09-27 (Q-8 to Q-10) and 2026-12-27/28 (Q-15 to Q-24) | S-016.1 to S-016.6 |
 | Write access to GitHub issues | not available (O-003 deferred); not needed, the issues stay closed as history | — |
@@ -251,6 +251,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - **S-016.0**, branch `game-designer/S-016.0-forberedelse`. A design note and a simulation script outside `game/src`, not part of the build or the suite. Checked: the script gives bots only a `PlayerView` and a view of what is public at the table; renaming changed no output on the same seeds; the decisions table matches the product owner's answers. `guard`: first pass BLOCK on terms (hard rule 9), fixed; second pass BLOCK only pending confirmation that Q-22 to Q-24 are the product owner's own decisions, which the techlead confirmed: the product owner answered them in their own chat on 2026-12-28. Verdict: merge.
 - **S-022, backlog**, branch `techlead/S-022-results-and-decisions`. `guard`: BLOCK on a stray S-021 commit (dropped; the worktree path is excluded locally instead), on terms (fixed), and on the confirmation above. The ticks cite `docs/qa/S-022.md`, so that branch is merged first.
 - **B-006.1**, branch `backend/B-006.1-fyra-lika-dolt`. Tests first (`43acc63`), approved by the techlead after confirming that the two new failing tests fail only because of the bug; three more guard the fix against overreach. Fix (`04f75a2`): `vändDoltBordskort` now also refuses a last card that completes `fyra lika`, with the same `makesFyraLika` check as the hand path. Test file unchanged by the fix. `guard` flagged "the pile" in test names (hard rule 9); the techlead renamed three test names to `högen` in a separate, listed commit with no assertion changes. Suite: 63 tests pass. Note: comments in `moves.ts` and `bot.ts` and one bot test name still say "the pile"; left for a later clean-up. Verdict: merge.
+
+- **B-005.1**, branch `backend/B-005.1-livelock`. Tests first (`ff28d3e`): 22 seeded bots-only games that stalled, with a 1,500-move cap and every card accounted for, plus `PlayerView` fixtures for the cycle-breaking rule and three controls. Approved by the techlead after confirming that exactly the 24 new tests failed and the thirty games passed unchanged (`playOut` gained an optional cap whose default keeps every existing call identical). Fix (`ce4cb26`), 32 lines in `bot.ts`: once `dragstapeln` is empty and the ranks in `sedda kort` repeat over at least 16 cards, a bot lays every card of a randomly chosen playable rank. It never declines a legal play and reads only `sedda kort`, so ADR 0002 holds. Test files unchanged by the fix. Suite: 85 tests pass. Found on the way: B-016 and B-017, filed separately. Verdict: merge.
 
 **Statistics:** —
 
@@ -351,6 +353,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - ~~**O-002** Custom domain game.skitgubbe.nu.~~ Done 2026-09-27. Unblocked S-005b.
 - **O-003** A fine-grained GitHub token with issue access, so agents can write issues. Deferred by the product owner 2026-09-27. Unblocks nothing while the backlog lives in this file.
 - **O-004** Isolate frontend builds from the agents. Proposed; see Q-5.
+- **O-006** Branch previews on Cloudflare stopped building: on 2026-12-28 a pushed branch got no preview on either project (404), although previews worked on 2026-09-27. Check the projects' preview settings and builds. Unblocks S-016.2, S-016.3, S-016.7 and the product owner's look at the rules text.
 - **O-005** Whatever a headless browser for `qa` needs that agents cannot set up themselves. To be confirmed when Playwright is first tried.
 
 ## Open questions for the product owner
@@ -378,6 +381,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 13. ~~**Q-13** Do B-005 (livelock) and B-006 (finishing on `fyra lika`) join sprint 6?~~ Answered 2026-12-24: yes, both.
 14. ~~**Q-14** After a successful `chansa`, does the player play again or does the turn pass?~~ Answered 2026-12-24: the turn passes, as the game does today; the rules text must say so clearly (S-016.1). S-008's criterion is corrected.
 15. ~~**Q-15** to **Q-24**: the procedure of `förberedelserundan`, what a player may do with their `platser`, drawing, who starts, `sedda kort`, undo, and how bots prepare.~~ Answered 2026-12-27 and 2026-12-28. Moved into S-016.
+26. **Q-26** G-1: when the human answers after the bots' moves in `förberedelserundan`, may they lay cards on the bots, or only handle their own cards? `game-designer` recommends own cards only, because a lay in the answer can never be answered.
+27. **Q-27** B-016: what does a player do whose only cards are forbidden finishers when `högen` is empty and nobody else can play?
 25. ~~**Q-25** Must a saved game be exportable as JSON (S-014)?~~ Answered 2026-12-24: yes, but later: S-023.
 
 ## Later
@@ -394,6 +399,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 | ID | Bug | Found | Status |
 |---|---|---|---|
+| B-017 | A player whose only cards of a rank are forbidden finishers may not lay even one of them: with `2 2` and nothing else, laying one 2 would not finish the player, but `legalPlays` and `legalMovesForView` drop the whole rank | B-005.1 | `open` |
+| B-016 | Dead end: two players left, one holding only an A, the other only a 10, `högen` empty, no bordskort. Neither may finish, so both stand over forever. Reached by turning the last `dolt bordskort`, so a human can hit it too. Needs a rule from the product owner (Q-27) | B-005.1 | `open` |
 | B-015 | The engine accepts six players, but 6 × 9 = 54 cards cannot be dealt from 52; the app offers at most four, so nothing breaks today | S-016.0 | `open` |
 | B-014 | The test "is unavailable twice in one turn" (`engine.test.ts:206`) can never fail | S-022 | `open` |
 | B-013 | Level 3 becomes `skitgubbe` more often than level 2 in simulation; likely its `chansa` rule of thumb | S-016.0 | `open` |
@@ -404,7 +411,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 | B-008 | Why `chansa` is disabled is shown only as a tooltip, which phones never show | S-022 | `open` |
 | B-007 | CI runs on pushes to `master` and on pull requests only, not on task branches | S-022 | `open` |
 | B-006 | A player can finish on `fyra lika` by turning their last `dolt bordskort` (`moves.ts`, `vändDoltBordskort`) | S-022 | `done` — sprint 6 |
-| B-005 | With only bots left, levels 2 to 5 livelock in 2 to 9 % of games: the last players repeat the same moves forever. The thirty bot-vs-bot games miss it | S-016.0; reproduced by the techlead | `todo` — sprint 6 |
+| B-005 | With only bots left, levels 2 to 5 livelock in 2 to 9 % of games: the last players repeat the same moves forever. The thirty bot-vs-bot games miss it | S-016.0; reproduced by the techlead | `done` — sprint 6 |
 | B-004 | The rules site serves every file in the repository, for example `skitgubbe.nu/CONTEXT.md` and `skitgubbe.nu/game/package.json`, because its Pages project deploys the repo root with no build. Harmless while the repository is public; it would expose everything if the repository were made private | Sprint 6, while checking the domain | `open`, see Q-12 |
 | B-003 | The rules page's Play link pointed to spel.skitgubbe.nu, which does not exist | Sprint 5, while updating the domain | `done` — `16db540` |
 | B-002 | The hand was clipped off both screen edges on a phone past about six cards | In play, on a phone | `done` — `03609fa` |
