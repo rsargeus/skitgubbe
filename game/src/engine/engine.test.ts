@@ -221,7 +221,7 @@ describe('bordskort', () => {
     expect(legalPlays(state, 0)).toEqual([{ rank: 'K', maxCount: 2 }]);
   });
 
-  it('takes the pile when a turned dolt bordskort is too low', () => {
+  it('takes högen when a turned dolt bordskort is too low', () => {
     const state = table({ hands: [[], []], dolda: [[card('4')], [card('9')]], högen: [card('K')] });
     const { state: next, events } = applyMove(state, { type: 'vänd', index: 0 });
 
@@ -260,11 +260,98 @@ describe('forbidden last moves', () => {
     expect(legalMoves(state, 0)).toEqual([{ type: 'stå-över' }]);
   });
 
-  it('sends a forbidden finisher turned from dolda bordskort back with the pile', () => {
+  it('sends a forbidden finisher turned from dolda bordskort back with högen', () => {
     const state = table({ hands: [[], []], dolda: [[card('10')], [card('9')]], högen: [card('3')] });
     const { state: next } = applyMove(state, { type: 'vänd', index: 0 });
     expect(next.players[0].hand).toHaveLength(2);
     expect(next.players[0].finishedAt).toBeNull();
+  });
+
+  it('sends a last dolt bordskort that completes fyra lika back with högen', () => {
+    const högen = [card('7', 'clubs'), card('7', 'diamonds'), card('7', 'spades')];
+    const state = table({ hands: [[], [card('3')]], dolda: [[card('7', 'hearts')], [card('9')]], högen });
+    const { state: next, events } = applyMove(state, { type: 'vänd', index: 0 });
+
+    // The turned card comes into the hand together with högen; nothing burns.
+    expect(next.players[0].hand).toHaveLength(4);
+    expect(next.players[0].hand).toContainEqual(card('7', 'hearts'));
+    for (const c of högen) expect(next.players[0].hand).toContainEqual(c);
+    expect(next.players[0].doldaBordskort).toHaveLength(0);
+    expect(next.högen).toHaveLength(0);
+    expect(next.removed).toHaveLength(0);
+    expect(next.seddaKort).toContainEqual(card('7', 'hearts'));
+
+    expect(next.players[0].finishedAt).toBeNull();
+    expect(next.finishOrder).toEqual([]);
+    expect(next.turn).toBe(1);
+
+    expect(events).toContainEqual({ type: 'vände', player: 0, card: card('7', 'hearts'), success: false });
+    expect(events).toContainEqual({ type: 'tog-högen', player: 0, count: 3 });
+    expect(events.some((e) => e.type === 'brände-högen')).toBe(false);
+    expect(events.some((e) => e.type === 'klar')).toBe(false);
+    expect(events.some((e) => e.type === 'slut')).toBe(false);
+  });
+
+  it('counts fyra lika across cards laid by different players when it refuses a last dolt bordskort', () => {
+    // Three players; the three 7s on top were laid by different players, on
+    // top of older cards. The player turning their last dolt bordskort is P1.
+    const högen = [card('4', 'hearts'), card('2', 'clubs'), card('7', 'clubs'), card('7', 'diamonds'), card('7', 'spades')];
+    const state = table({
+      hands: [[card('K')], [], [card('Q')]],
+      dolda: [[], [card('7', 'hearts')], []],
+      högen,
+      turn: 1,
+    });
+    const { state: next, events } = applyMove(state, { type: 'vänd', index: 0 });
+
+    expect(next.players[1].hand).toHaveLength(6);
+    expect(next.players[1].hand).toContainEqual(card('7', 'hearts'));
+    expect(next.högen).toHaveLength(0);
+    expect(next.removed).toHaveLength(0);
+    expect(next.players[1].finishedAt).toBeNull();
+    expect(next.turn).toBe(2);
+    expect(events).toContainEqual({ type: 'vände', player: 1, card: card('7', 'hearts'), success: false });
+    expect(events).toContainEqual({ type: 'tog-högen', player: 1, count: 5 });
+    expect(events.some((e) => e.type === 'brände-högen' || e.type === 'klar')).toBe(false);
+  });
+
+  it('still burns högen and gives another turn when a dolt bordskort that is not the last completes fyra lika', () => {
+    const högen = [card('7', 'clubs'), card('7', 'diamonds'), card('7', 'spades')];
+    const state = table({ hands: [[], [card('3')]], dolda: [[card('7', 'hearts'), card('9')], [card('9')]], högen });
+    const { state: next, events } = applyMove(state, { type: 'vänd', index: 0 });
+
+    expect(next.högen).toHaveLength(0);
+    expect(next.removed).toHaveLength(4);
+    expect(next.players[0].hand).toHaveLength(0);
+    expect(next.players[0].doldaBordskort).toEqual([card('9')]);
+    expect(next.players[0].finishedAt).toBeNull();
+    expect(next.turn).toBe(0);
+    expect(events).toContainEqual({ type: 'vände', player: 0, card: card('7', 'hearts'), success: true });
+    expect(events).toContainEqual({ type: 'brände-högen', player: 0, reason: 'fyra-lika', count: 4 });
+  });
+
+  it('lets a last dolt bordskort that is a legal finisher finish the player', () => {
+    const state = table({ hands: [[], [card('3')]], dolda: [[card('9', 'hearts')], [card('9')]], högen: [card('7', 'clubs')] });
+    const { state: next, events } = applyMove(state, { type: 'vänd', index: 0 });
+
+    expect(next.högen.at(-1)).toEqual(card('9', 'hearts'));
+    expect(next.players[0].hand).toHaveLength(0);
+    expect(next.players[0].finishedAt).toBe(0);
+    expect(next.finishOrder).toEqual([0]);
+    expect(events).toContainEqual({ type: 'vände', player: 0, card: card('9', 'hearts'), success: true });
+    expect(events).toContainEqual({ type: 'klar', player: 0, place: 1 });
+    expect(events).toContainEqual({ type: 'slut', skitgubbe: 1 });
+  });
+
+  it('lets a last dolt bordskort finish on three of a kind, which is not fyra lika', () => {
+    const state = table({ hands: [[], [card('3')]], dolda: [[card('7', 'hearts')], [card('9')]], högen: [card('7', 'clubs'), card('7', 'diamonds')] });
+    const { state: next, events } = applyMove(state, { type: 'vänd', index: 0 });
+
+    expect(next.högen).toHaveLength(3);
+    expect(next.players[0].finishedAt).toBe(0);
+    expect(events).toContainEqual({ type: 'vände', player: 0, card: card('7', 'hearts'), success: true });
+    expect(events.some((e) => e.type === 'brände-högen')).toBe(false);
+    expect(events).toContainEqual({ type: 'klar', player: 0, place: 1 });
   });
 });
 
