@@ -342,10 +342,10 @@ Known gaps: S-021's work in September is not included; a resumed agent counts on
 
 **Review:**
 - **Goal met.** The product owner sees all past and planned work in `BACKLOG.md`; every v1 criterion was checked (S-022); and `förberedelserundan` is live on game.skitgubbe.nu, played against the real bots, simultaneous, at a calm pace.
-- **Delivered:** S-021, S-022, S-016 (.0–.12), S-024 (sorted hand), B-005 (bot livelock), B-006 (finishing on `fyra lika`), B-019 (bots' rows), B-020 (bots behind the start screen), O-006, and the rules text for Q-8 to Q-31 on skitgubbe.nu.
-- **What review caught:** `guard` blocked machine details and a rejected rule in the backlog; English synonyms for domain terms; rules page and AI text disagreeing; the dropped "en gång per tur"; product-owner attributions for techlead choices; a commit that reached `master` without a branch (recorded as a breach of hard rule 4). Test approval caught tests that could pass for the wrong reason.
+- **Delivered:** S-021, S-022, S-016 (.0–.12), S-024 (sorted hand), B-005 (bot livelock), B-006 (finishing on `fyra lika`), B-019 (bots' rows), B-020 (bots behind the start screen), O-006, and the rules text on skitgubbe.nu for Q-8, Q-9, Q-14, Q-16 to Q-21, Q-29 and Q-31.
+- **What review caught:** `guard` blocked machine details and a rule the product owner had left out in the backlog; English synonyms for domain terms; rules page and AI text disagreeing; the dropped "en gång per tur"; product-owner attributions for techlead choices; a commit that reached `master` without a branch (recorded as a breach of hard rule 4). Test approval caught tests that could pass for the wrong reason.
 - **What reality caught:** Cloudflare had stopped building because its GitHub app lost access to the repository (O-006); a prototype that was blank in every browser because of a global name clash; bots playing behind the start screen (B-020), found only by `qa` reading the merged code; the product owner's own play changing three rules (Q-29, Q-30, Q-31). No agent had a browser (O-005), so every look-and-feel check rested on the product owner's phone.
-- **Decisions along the way:** Q-13 to Q-32, all recorded under S-016 or with their items.
+- **Decisions along the way:** Q-13 to Q-32 except Q-27, which is still open; all recorded under S-016 or with their items.
 
 ### Sprint 5 — `done` (2026-09-27)
 
