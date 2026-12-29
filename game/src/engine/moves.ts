@@ -180,7 +180,10 @@ function vändDoltBordskort(state: GameState, player: Player, index: number, eve
   state.seddaKort.push(card);
 
   const lastCard = player.hand.length === 0 && player.öppnaBordskort.length === 0 && player.doldaBordskort.length === 0;
-  const forbidden = lastCard && isForbiddenFinisher(card.rank);
+  // The last card may not be a forbidden finisher: no ending on an A, a 2, a
+  // 10, or on fyra lika.
+  const forbidden =
+    lastCard && (isForbiddenFinisher(card.rank) || makesFyraLika([...state.högen, card]));
   const playable = canPlayOn(state.högen, card.rank) && !forbidden;
 
   events.push({ type: 'vände', player: player.id, card, success: playable });

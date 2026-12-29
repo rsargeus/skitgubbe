@@ -44,13 +44,13 @@ What the game stands on: the domain language, the decisions that are hard to rev
   - **S-005a** Package, tests and CI. `done` — sprint 2.
   - **S-005b** A Git-connected Pages project on the game's own domain, with links both ways. `done` — sprint 5.
 
-  Acceptance criteria (from GH #1, not yet verified, see S-022):
-  - [ ] `game/` is its own package with Vite, React, TypeScript and Vitest; the repo root stays build-free
-  - [ ] `npm test` in `game/` runs Vitest and passes with at least one real test
-  - [ ] A GitHub Actions workflow runs the `game/` tests on every push and pull request
-  - [ ] A second Cloudflare Pages project builds `game/` and serves it on the game's own domain (planned as spel.skitgubbe.nu; the product owner chose game.skitgubbe.nu)
-  - [ ] The rules page links to the game from its navigation, and the game links back to the rules
-  - [ ] Pushing to `master` deploys both sites independently
+  Acceptance criteria (from GH #1). Every v1 criterion in S-005 to S-015 was verified by S-022 on 2026-12-24 against `500eef4`; ticked means it holds, and the proof is in `docs/qa/S-022.md`:
+  - [x] `game/` is its own package with Vite, React, TypeScript and Vitest; the repo root stays build-free
+  - [x] `npm test` in `game/` runs Vitest and passes with at least one real test
+  - [ ] A GitHub Actions workflow runs the `game/` tests on every push and pull request — Does not hold: CI runs on pushes to `master` and on pull requests only (B-007).
+  - [x] A second Cloudflare Pages project builds `game/` and serves it on the game's own domain (planned as spel.skitgubbe.nu; the product owner chose game.skitgubbe.nu)
+  - [x] The rules page links to the game from its navigation, and the game links back to the rules
+  - [ ] Pushing to `master` deploys both sites independently — Not checked: needs a test push or the Cloudflare dashboard.
 - **S-019** End-to-end tests with Playwright. `later`
 
 ### E-3 Playing a game
@@ -58,57 +58,68 @@ What the game stands on: the domain language, the decisions that are hard to rev
 The rules engine and the table: from the deal to a crowned `skitgubbe`. The engine is plain data and functions with no React and no DOM.
 
 - **S-006** The player opens the game and sees a correctly dealt table (GH #2). `done` — sprint 2.
-  - [ ] Card model with the rank order 3, 4, 5, 6, 7, 8, 9, J, Q, K, A, 2, 10
-  - [ ] A shuffled 52-card deck deals 3 hand cards, 3 `öppna bordskort` and 3 `dolda bordskort` per player, the rest becoming `dragstapeln`
-  - [ ] The player holding the lowest hand card starts; ties break on the next-lowest
-  - [ ] `PlayerView` exposes opponents as counts plus their public `öppna bordskort`, and contains no hidden card anywhere
-  - [ ] A test asserts that no hidden card can be reached through a `PlayerView`
-  - [ ] Mobile portrait layout renders all three of the player's zones at once, `öppna bordskort` overlapping their `dolda` by roughly a third
-  - [ ] Desktop is the same layout, centred, with a max width
-  - [ ] Every user-facing string is read from a strings module, not written inline in a component
+  - [x] Card model with the rank order 3, 4, 5, 6, 7, 8, 9, J, Q, K, A, 2, 10
+  - [x] A shuffled 52-card deck deals 3 hand cards, 3 `öppna bordskort` and 3 `dolda bordskort` per player, the rest becoming `dragstapeln`
+  - [x] The player holding the lowest hand card starts; ties break on the next-lowest
+  - [x] `PlayerView` exposes opponents as counts plus their public `öppna bordskort`, and contains no hidden card anywhere
+  - [x] A test asserts that no hidden card can be reached through a `PlayerView`
+  - [ ] Mobile portrait layout renders all three of the player's zones at once, `öppna bordskort` overlapping their `dolda` by roughly a third — Not checked: needs a browser and a phone. Lead: the `dolt bordskort` shows about 19 %, not a third.
+  - [ ] Desktop is the same layout, centred, with a max width — Not checked: needs a browser.
+  - [x] Every user-facing string is read from a strings module, not written inline in a component
 - **S-007** The player can take a turn: lay cards or take `högen` (GH #3). `done` — sprint 3.
-  - [ ] Tapping a hand card selects it; tapping it again deselects; selecting a different rank replaces the selection
-  - [ ] Only cards of the same rank can be selected together
-  - [ ] Confirming on `högen` plays the selection when it is equal to or higher than the top card
-  - [ ] An always-visible "take `högen`" button moves the whole pile into the player's hand and lets the next player play anything
-  - [ ] The hand refills to three cards after each play while `dragstapeln` lasts
-  - [ ] A placeholder bot plays its lowest legal card, or takes `högen` when it cannot play
-  - [ ] A full game can be played by hand from the deal until players run out of hand cards
+  - [x] Tapping a hand card selects it; tapping it again deselects; selecting a different rank replaces the selection
+  - [x] Only cards of the same rank can be selected together
+  - [x] Confirming on `högen` plays the selection when it is equal to or higher than the top card
+  - [x] An always-visible "take `högen`" button moves the whole pile into the player's hand and lets the next player play anything
+  - [x] The hand refills to three cards after each play while `dragstapeln` lasts
+  - [x] A placeholder bot plays its lowest legal card, or takes `högen` when it cannot play
+  - [ ] A full game can be played by hand from the deal until players run out of hand cards — Not checked: needs a browser.
 - **S-008** The player can `chansa` (GH #4). `done` — sprint 3.
-  - [ ] An always-visible "`chansa`" button, plus tapping `dragstapeln` as a shortcut
-  - [ ] The chanced card is revealed at full size in the centre of the screen, for bot turns as well as the player's
-  - [ ] High enough: the card is played and the turn continues
-  - [ ] Too low: the player takes `högen` and the chanced card, even when holding playable cards
-  - [ ] `chansa` is limited to once per turn
-  - [ ] The button is disabled with a short explanation when `dragstapeln` is empty
-  - [ ] Revealed cards are recorded as `sedda kort`
+  - [x] An always-visible "`chansa`" button, plus tapping `dragstapeln` as a shortcut
+  - [ ] The chanced card is revealed at full size in the centre of the screen, for bot turns as well as the player's — Not checked: needs a browser.
+  - [x] High enough: the card is played on `högen` and the turn passes to the next player, unless it burns `högen` (a 10 or `fyra lika`), when the same player plays again. Corrected 2026-12-24 by the product owner's decision (Q-14); GH #4 said "the turn continues"
+  - [x] Too low: the player takes `högen` and the chanced card, even when holding playable cards
+  - [x] `chansa` is limited to once per turn
+  - [ ] The button is disabled with a short explanation when `dragstapeln` is empty — Does not hold on a phone: the explanation is only a tooltip (B-008).
+  - [x] Revealed cards are recorded as `sedda kort`
 - **S-009** `Specialkort` and `fyra lika` work as the rules say (GH #5). `done` — sprint 3.
-  - [ ] A 2 can be played on anything and resets `högen`; the next player may play anything
-  - [ ] A 10 can be played on anything, removes `högen` from play permanently, and the same player plays again
-  - [ ] Four cards of the same rank on top of `högen` remove it from play and give that player another turn
-  - [ ] `Fyra lika` counts when the four cards were laid by different players in sequence
-  - [ ] Removing `högen` on an otherwise finished turn leaves the player free to play anything next
+  - [x] A 2 can be played on anything and resets `högen`; the next player may play anything
+  - [x] A 10 can be played on anything, removes `högen` from play permanently, and the same player plays again
+  - [x] Four cards of the same rank on top of `högen` remove it from play and give that player another turn
+  - [x] `Fyra lika` counts when the four cards were laid by different players in sequence
+  - [x] Removing `högen` on an otherwise finished turn leaves the player free to play anything next
 - **S-010** The player plays their `öppna` and then their `dolda bordskort` (GH #6). `done` — sprint 3.
-  - [ ] `Öppna bordskort` become playable only when the hand is empty; several of the same rank can be played at once
-  - [ ] Playing an `öppet bordskort` exposes the `dolt bordskort` beneath it
-  - [ ] `Dolda bordskort` become playable only when the `öppna` are gone, one at a time, without looking
-  - [ ] Selecting a `dolt bordskort` lifts it and the button reads "turn the card"; confirming turns it
-  - [ ] The turned card is shown at full size for every player before the outcome, and enters `sedda kort`
-  - [ ] Too low: the player takes that card plus `högen`
-  - [ ] A player cannot finish on an A, a 10, a 2, or `fyra lika`; they take `högen` and keep playing, or stand over the turn when `högen` is empty
-  - [ ] A player who has played all three zones is finished and takes no further turns
+  - [x] `Öppna bordskort` become playable only when the hand is empty; several of the same rank can be played at once
+  - [ ] Playing an `öppet bordskort` exposes the `dolt bordskort` beneath it — Not checked: needs a browser. Lead: the uncovered `dolt bordskort` may show at the right end, not where the played card was.
+  - [x] `Dolda bordskort` become playable only when the `öppna` are gone, one at a time, without looking
+  - [x] Selecting a `dolt bordskort` lifts it and the button reads "turn the card"; confirming turns it
+  - [ ] The turned card is shown at full size for every player before the outcome, and enters `sedda kort` — Not checked: needs a browser. Lead: the outcome is applied, and announced, while the card is still showing.
+  - [x] Too low: the player takes that card plus `högen`
+  - [ ] A player cannot finish on an A, a 10, a 2, or `fyra lika`; they take `högen` and keep playing, or stand over the turn when `högen` is empty — Does not hold: a player can finish on `fyra lika` with their last `dolt bordskort` (B-006).
+  - [x] A player who has played all three zones is finished and takes no further turns
 - **S-011** The game ends and crowns a `skitgubbe` (GH #7). `done` — sprint 3.
-  - [ ] Play continues after the human player finishes, until only one player has cards left
-  - [ ] Turn delays are cut to near zero automatically once the human player is finished
-  - [ ] The end screen shows the finishing order and names the `skitgubbe`
-  - [ ] "Play again" starts a fresh game with the same settings
-  - [ ] No score is kept across games
-- **S-016** `Förberedelserundan`. `proposed` — sprint 6.
+  - [x] Play continues after the human player finishes, until only one player has cards left
+  - [x] Turn delays are cut to near zero automatically once the human player is finished
+  - [x] The end screen shows the finishing order and names the `skitgubbe`
+  - [x] "Play again" starts a fresh game with the same settings
+  - [x] No score is kept across games
+- **S-016** `Förberedelserundan`. `in progress` — sprint 6.
   - Rules as stated in `functions/ask.js` and on the rules page: every player moves cards freely between hand and their own `öppna bordskort` until everyone is satisfied; a hand card may be placed on an opponent's `öppna bordskort`, and the player then draws back up to at most 3 in hand; an opponent may pick their `öppna bordskort` up into their hand, even past 3; `dolda bordskort` are not touched.
   - **Decided 2026-09-27 (Q-8):** a hand card may be placed on an opponent's `öppet bordskort` only if it is the same rank.
-  - **Decided 2026-09-27 (Q-9):** several cards on one `öppet bordskort` are played like any `öppna bordskort` of the same rank: one of them or all of them, in one move. The same holds across places: three 7s laid out as three separate `öppna bordskort` can be played together. The engine already keeps `öppna bordskort` as one list, so this needs no engine change; the UI must show stacked cards on one place.
+  - **Decided 2026-09-27 (Q-9):** several cards on one `öppet bordskort` are played like any `öppna bordskort` of the same rank: one of them or all of them, in one move. The same holds across `platser`: three 7s on three `platser` can be played together. The engine already keeps `öppna bordskort` as one list, so this needs no engine change; the UI must show several cards on one `plats`.
   - **Decided 2026-09-27 (Q-10):** bots place cards on the human player's `öppna bordskort` on every level.
   - **Decided 2026-09-27 (Q-11):** the same-rank rule is added to the rules text in `functions/ask.js` and on the rules page, in Swedish and English, before the engine implements it (S-016.1).
+  - Design note: `docs/design/S-016.0-forberedelserundan.md`. Where it differs from the decisions below, the decisions win.
+  - **Decided 2026-12-27 (Q-15, F-1), the procedure:** the human player moves freely, with no limit, and presses Klar. Then every bot makes its moves, and whatever changed on the human's `platser` is shown clearly. If a bot touched the human's cards, the human may answer once and press Klar again; otherwise play starts. Bots have a cap **per game** on how many cards they lay on the human, so `förberedelserundan` always ends. No rounds for the human to learn. This suits one human at the table; online play would need it redesigned.
+  - **Decided 2026-12-27 (Q-16, F-2):** every `plats` keeps at least one card. Only extra cards may be taken up from a `plats`.
+  - **Decided 2026-12-27 (Q-17, F-3):** with their own cards a player may swap a hand card with the single card on a `plats`, take extras up, and lay a same-rank hand card on their own `plats` without drawing. A different rank on a `plats` is not allowed, nor swapping away a `plats` that holds several cards.
+  - **Decided 2026-12-28 (Q-18, F-4):** a `plats` with several cards plays like any `öppna bordskort` of that rank, one or all of its cards at once; the `dolt bordskort` beneath shows face down once all of them are played.
+  - **Decided 2026-12-28 (Q-19, F-5):** any rank may be laid on an opponent's matching `plats`, the 2, the 10 and the A included.
+  - **Decided 2026-12-28 (Q-20, F-6):** after each card laid on an opponent, the player draws up to 3 in hand, never beyond; with 3 or more in hand they draw nothing; with `dragstapeln` empty they may still lay.
+  - **Decided 2026-12-28 (Q-21, F-7):** the player with the lowest hand card **after** `förberedelserundan` starts.
+  - **Decided 2026-12-28 (Q-22, F-8):** cards taken up from a `plats` count as `sedda kort`; bots may remember who took which card up.
+  - **Decided 2026-12-28 (Q-23, F-10):** no undo. The first time in a game a player lays on an opponent, they confirm it; moves among their own cards can always be redone.
+  - **Decided 2026-12-28 (Q-24), the bots:** levels 2 to 5 put their best three cards on their `platser`, lay only 3 to 9 on others, and take up extras laid on them except 2s and 10s; levels 4 and 5 never give anyone three cards on one `plats`. Level 1 is sloppy: it skips arranging about a quarter of the time, misses half its chances to lay, may lay away good cards, and never takes anything up. A bot lays at most 1 card on the human per game on levels 1 to 3, and at most 2 on levels 4 and 5.
 
 ### E-4 Bots
 
@@ -121,13 +132,13 @@ One bot with capabilities switched on in layers. Every level reads only its `Pla
   4. **Taktiker**: computes expected value for `chansa`; builds towards `fyra lika`; avoids feeding opponents.
   5. **Hajen**: full probability model over unseen cards; plans the endgame around the forbidden last moves.
 
-  - [ ] One bot implementation with capabilities enabled per level, not five implementations
-  - [ ] All five levels take a `PlayerView` and nothing else
-  - [ ] Levels 3 to 5 remember `sedda kort`, including cards that were revealed and then taken back into a hand
-  - [ ] Level 1 makes visible mistakes; level 2 makes none
-  - [ ] Each level's decisions are covered by tests built from hand-written `PlayerView` fixtures
-  - [ ] A start screen selects 1 to 3 bots, defaulting to 2, and a difficulty level
-  - [ ] The rules engine carries no hard-coded player count
+  - [x] One bot implementation with capabilities enabled per level, not five implementations
+  - [x] All five levels take a `PlayerView` and nothing else
+  - [x] Levels 3 to 5 remember `sedda kort`, including cards that were revealed and then taken back into a hand
+  - [x] Level 1 makes visible mistakes; level 2 makes none
+  - [ ] Each level's decisions are covered by tests built from hand-written `PlayerView` fixtures — Does not hold: level 5 plays exactly like level 4 (B-009).
+  - [x] A start screen selects 1 to 3 bots, defaulting to 2, and a difficulty level
+  - [x] The rules engine carries no hard-coded player count
 - **S-018** Online multiplayer. `later`
 
 ### E-5 The game experience
@@ -135,23 +146,23 @@ One bot with capabilities switched on in layers. Every level reads only its `Pla
 What makes the game pleasant to play rather than merely correct.
 
 - **S-013** The player can follow a bot's turn: pacing and a status line (GH #9). `done` — sprint 4.
-  - [ ] Ordinary plays resolve in roughly 600 ms, dramatic events in roughly 1.4 s
-  - [ ] Revealed cards hold at full size long enough to be read before the outcome plays out
-  - [ ] A status line describes the latest move in one replaced line, not a scrolling log
-  - [ ] A skip button reduces all delays to near zero and persists for the session
-  - [ ] The rules engine is unaffected by pacing: delays live in the UI layer only
+  - [x] Ordinary plays resolve in roughly 600 ms, dramatic events in roughly 1.4 s
+  - [ ] Revealed cards hold at full size long enough to be read before the outcome plays out — Not checked: needs a browser.
+  - [x] A status line describes the latest move in one replaced line, not a scrolling log
+  - [x] A skip button reduces all delays to near zero and persists for the session
+  - [x] The rules engine is unaffected by pacing: delays live in the UI layer only
 - **S-014** The player can resume an interrupted game after a reload (GH #10). `done` — sprint 4.
-  - [ ] Game state is serialisable and written to `localStorage` after every move
-  - [ ] The bots' memory of `sedda kort` is saved and restored with it, so levels 3 to 5 do not resume with amnesia
-  - [ ] Reopening the page offers to continue the game in progress, or start a new one
-  - [ ] Finishing a game clears the saved state
-  - [ ] A saved game can be exported as JSON and turned into a test fixture
+  - [x] Game state is serialisable and written to `localStorage` after every move
+  - [x] The bots' memory of `sedda kort` is saved and restored with it, so levels 3 to 5 do not resume with amnesia
+  - [x] Reopening the page offers to continue the game in progress, or start a new one
+  - [ ] Finishing a game clears the saved state — Does not hold: the start screen keeps offering to continue a finished game until the page is reloaded (B-010).
+  - [ ] A saved game can be exported as JSON and turned into a test fixture — Does not hold: no export exists. Deferred by the product owner to S-023.
 - **S-015** The player can play in English (GH #11). `done` — sprint 4.
-  - [ ] Every user-facing string has a Swedish and an English translation
-  - [ ] English wording matches the rules page: `Gamble`, `the pile`, `draw pile`, `Skitgubbe`
-  - [ ] A language toggle switches between them
-  - [ ] Swedish is the default regardless of browser locale, as on the rules page
-  - [ ] No string is hard-coded in a component
+  - [ ] Every user-facing string has a Swedish and an English translation — Does not hold: the page title and description are Swedish only (B-011).
+  - [ ] English wording matches the rules page: `Gamble`, `the pile`, `draw pile`, `Skitgubbe` — Does not hold: "stand over" and "face-down card" differ from the rules page (B-012).
+  - [x] A language toggle switches between them
+  - [x] Swedish is the default regardless of browser locale, as on the rules page
+  - [x] No string is hard-coded in a component
 - **S-017** Sound. `later`
 - **S-020** Score across several games. `later`
 
@@ -166,15 +177,17 @@ How the work itself is organised.
 
 Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They predate this way of working: there was no sprint proposal, no approval, no test approval and no recorded code review. They are written down so the history is in one place, not to suggest otherwise.
 
-### Sprint 6 — `proposed`
+### Sprint 6 — `approved` (2026-12-24)
 
 **Goal:** the product owner sees all past and planned work in one place and knows which of the v1 acceptance criteria actually hold, and the player gets `förberedelserundan` before the first move.
 
 | ID | Story | Epic | Role | Status |
 |---|---|---|---|---|
 | S-021 | The backlog is in `BACKLOG.md` | E-6 | techlead | `done` — requested directly by the product owner on 2026-09-27, before sprint 6 was proposed; merged 2026-09-28 from branch `techlead/S-021-backlog-and-way-of-working` |
-| S-022 | Verify every v1 acceptance criterion against code, tests and the live site; tick what holds, file a bug for what does not | E-6 | qa | `proposed` |
-| S-016 | `Förberedelserundan`: the player arranges their cards, and may place cards on the opponents', before the first move | E-3 | several | `proposed` |
+| S-022 | Verify every v1 acceptance criterion against code, tests and the live site; tick what holds, file a bug for what does not | E-6 | qa | `done` — 51 hold, 9 do not, 8 not checked; `docs/qa/S-022.md`. After the product owner's decision Q-14, S-008's criterion 3 holds under corrected wording, so 52 hold and 8 do not |
+| S-016 | `Förberedelserundan`: the player arranges their cards, and may place cards on the opponents', before the first move | E-3 | several | `in progress` |
+| B-005 | Bots can livelock the game when only bots are left | E-4 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-005.1-livelock` |
+| B-006 | A player can finish on `fyra lika` with their last `dolt bordskort` | E-3 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-006.1-fyra-lika-dolt` |
 
 **Tasks:**
 
@@ -184,25 +197,27 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-021.2 | Tasks for sprint 6 and the commit-ID rule | `done` |
 | S-021.3 | Hard rules in `CLAUDE.md` and the seven role definitions in `.claude/agents/` | `done` |
 | S-021.4 | `BACKLOG.md` replaces GitHub issues in `CLAUDE.md` and `docs/agents/` (Q-2) | `done` |
-| S-022.1 | Verify S-005, scaffold and deploy (GH #1). Known lead: CI runs on pushes to `master` and on pull requests only, not on every push as GH #1 asks | `proposed` |
-| S-022.2 | Verify S-006, the deal and the table (GH #2) | `proposed` |
-| S-022.3 | Verify S-007, taking a turn (GH #3) | `proposed` |
-| S-022.4 | Verify S-008, `chansa` (GH #4) | `proposed` |
-| S-022.5 | Verify S-009, `specialkort` and `fyra lika` (GH #5) | `proposed` |
-| S-022.6 | Verify S-010, `öppna` and `dolda bordskort` (GH #6) | `proposed` |
-| S-022.7 | Verify S-011, the end of the game (GH #7) | `proposed` |
-| S-022.8 | Verify S-012, the bot difficulty ladder (GH #8) | `proposed` |
-| S-022.9 | Verify S-013, pacing and the status line (GH #9) | `proposed` |
-| S-022.10 | Verify S-014, resuming a game (GH #10) | `proposed` |
-| S-022.11 | Verify S-015, English and the language toggle (GH #11) | `proposed` |
-| S-016.0 | Design note: how each bot level prepares its cards and places cards on opponents; simulation of how `förberedelserundan` changes the game; a playtest plan | `proposed` — game-designer |
-| S-016.1 | The same-rank rule (Q-8) and how stacked cards are played (Q-9) in the rules text, `functions/ask.js` and `index.html`, Swedish and English, and in `CONTEXT.md`'s definition of `förberedelserundan` | `proposed` — techlead |
+| S-022.1 | Verify S-005, scaffold and deploy (GH #1). Known lead: CI runs on pushes to `master` and on pull requests only, not on every push as GH #1 asks | `done` |
+| S-022.2 | Verify S-006, the deal and the table (GH #2) | `done` |
+| S-022.3 | Verify S-007, taking a turn (GH #3) | `done` |
+| S-022.4 | Verify S-008, `chansa` (GH #4) | `done` |
+| S-022.5 | Verify S-009, `specialkort` and `fyra lika` (GH #5) | `done` |
+| S-022.6 | Verify S-010, `öppna` and `dolda bordskort` (GH #6) | `done` |
+| S-022.7 | Verify S-011, the end of the game (GH #7) | `done` |
+| S-022.8 | Verify S-012, the bot difficulty ladder (GH #8) | `done` |
+| S-022.9 | Verify S-013, pacing and the status line (GH #9) | `done` |
+| S-022.10 | Verify S-014, resuming a game (GH #10) | `done` |
+| S-022.11 | Verify S-015, English and the language toggle (GH #11) | `done` |
+| S-016.0 | Design note: how each bot level arranges its cards and lays cards on opponents in `förberedelserundan`; simulation of how `förberedelserundan` changes the game; a playtest plan | `done` — game-designer |
+| S-016.1 | The rules text in `functions/ask.js` and `index.html`, Swedish and English, and `CONTEXT.md`: the same-rank rule (Q-8), several cards on one `plats` (Q-9), the decisions Q-15 to Q-23, and what happens after a successful `chansa` (Q-14). The product owner sees the exact wording before it is merged. Q-15, Q-22 and Q-23 are app procedure and stay out of the rules text | `proposed` — techlead |
 | S-016.2 | Clickable prototype of `förberedelserundan`, for the product owner's approval | `proposed` — ux |
-| S-016.3 | How stacked cards on one `öppet bordskort` look | `proposed` — game-artist |
+| S-016.3 | How several cards on one `plats` look | `proposed` — game-artist |
 | S-016.4 | `Förberedelserundan` in the engine, test first | `proposed` — backend |
-| S-016.5 | The bots' preparation, per level, test first | `proposed` — backend |
+| S-016.5 | How the bots play `förberedelserundan`, per level, test first | `proposed` — backend |
 | S-016.6 | The UI, from the approved prototype and art | `proposed` — frontend |
 | S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
+| B-005.1 | A regression test that reproduces the livelock, then the fix in the bots | `done` — backend |
+| B-006.1 | A test for finishing on `fyra lika` with the last `dolt bordskort`, then the fix in the engine | `done` — backend |
 
 Each S-022 task ticks the criteria that hold, with the test or file that proves it, and files a bug for each one that does not. A criterion that can only be checked by hand on a phone is marked so, for the product owner to check.
 
@@ -210,16 +225,16 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 | Dependency | State | Unblocks |
 |---|---|---|
-| The game builds and its tests run | verified 2026-09-27 | S-022 |
-| The game's test suite | verified 2026-09-27: 58 tests, all pass | S-022 |
-| game.skitgubbe.nu and skitgubbe.nu reachable | verified 2026-09-27: both return 200 | S-022 |
+| The game builds and its tests run | verified 2026-12-24 | S-022 |
+| The game's test suite | verified 2026-12-24: 58 tests, all pass | S-022 |
+| game.skitgubbe.nu and skitgubbe.nu reachable | verified 2026-12-24: both return 200 | S-022 |
 | The GitHub issues, read-only | verified 2026-09-27: public API, no token needed | S-021 |
-| Branch previews on Cloudflare, for both projects | verified 2026-09-27: `<branch alias>.skitgubbe-game.pages.dev` and `<branch alias>.skitgubbe.pages.dev` return 200; the alias is the branch name lower-cased, non-alphanumerics as `-`, cut to 28 characters | S-016.2, S-016.3, S-016.7 |
+| Branch previews and production builds on Cloudflare, for both projects | failed 2026-12-28 (O-006); verified working again 2026-12-29: the branch `techlead/O-006-cloudflare-access` built on both projects, with previews at `techlead-o-006-cloudflare-ac.skitgubbe-game.pages.dev` and `techlead-o-006-cloudflare-ac.skitgubbe.pages.dev`. The alias is the branch name lower-cased, non-alphanumerics as `-`, cut to 28 characters | S-016.2, S-016.3, S-016.7, and every deploy |
 | The rules text may change | approved by the product owner 2026-09-27 (Q-11) | S-016.1 |
-| House rules for `förberedelserundan` | decided 2026-09-27 (Q-8, Q-9, Q-10) | S-016.0, S-016.4, S-016.5 |
+| House rules for `förberedelserundan` | decided 2026-09-27 (Q-8 to Q-10) and 2026-12-27/28 (Q-15 to Q-24) | S-016.1 to S-016.6 |
 | Write access to GitHub issues | not available (O-003 deferred); not needed, the issues stay closed as history | — |
 | The Cloudflare dashboard | not reachable by agents, by design; S-022 checks the build result from outside only | — |
-| A browser `qa` can drive (Playwright) | not available yet, checked 2026-09-27; getting it may need an operator task (O-005) | S-022 in the browser; without it, S-022 checks code and tests only and marks browser criteria "not checked" |
+| A browser `qa` can drive (Playwright) | not available, checked 2026-12-24; getting it may need an operator task (O-005) | S-022 in the browser; without it, S-022 checks code and tests only and marks browser criteria "not checked" |
 
 **Code review:**
 
@@ -231,6 +246,15 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
   - History: the work was first done on three branches, `backlog/S-021-backlog-from-history`, `techlead/S-021.3-hard-rules-and-roles` and `techlead/S-021.4-backlog-replaces-issues`. At the product owner's request they were squashed into one commit on the branch above, so that the wording `guard` blocked never reaches `master`'s history, and then deleted. The old branches were public on GitHub until then.
   - At the product owner's request (2026-09-28), every commit in the repository was rewritten to the product owner's anonymous GitHub address and account name, and every commit hash in this file was updated to the rewritten history.
   - Verdict: ready to merge.
+
+- **S-022**, branch `qa/S-022-verify-v1`. Documentation only: `docs/qa/S-022.md`. Checked: the verdicts against the code for the three most serious findings (B-006 in `vändDoltBordskort`, B-009 `plansEndgame` never read, B-005 reproduced at 75 of 1,000 games); that "not checked" is never reported as passing; that the report says nothing about the environment beyond the missing browser. `guard`: PASS. Verdict: merge.
+- **S-016.0**, branch `game-designer/S-016.0-forberedelse`. A design note and a simulation script outside `game/src`, not part of the build or the suite. Checked: the script gives bots only a `PlayerView` and a view of what is public at the table; renaming changed no output on the same seeds; the decisions table matches the product owner's answers. `guard`: first pass BLOCK on terms (hard rule 9), fixed; second pass BLOCK only pending confirmation that Q-22 to Q-24 are the product owner's own decisions, which the techlead confirmed: the product owner answered them in their own chat on 2026-12-28. Verdict: merge.
+- **S-022, backlog**, branch `techlead/S-022-results-and-decisions`. `guard`: BLOCK on a stray S-021 commit (dropped; the worktree path is excluded locally instead), on terms (fixed), and on the confirmation above. The ticks cite `docs/qa/S-022.md`, so that branch is merged first.
+- **B-006.1**, branch `backend/B-006.1-fyra-lika-dolt`. Tests first (`43acc63`), approved by the techlead after confirming that the two new failing tests fail only because of the bug; three more guard the fix against overreach. Fix (`04f75a2`): `vändDoltBordskort` now also refuses a last card that completes `fyra lika`, with the same `makesFyraLika` check as the hand path. Test file unchanged by the fix. `guard` flagged "the pile" in test names (hard rule 9); the techlead renamed three test names to `högen` in a separate, listed commit with no assertion changes. Suite: 63 tests pass. Note: comments in `moves.ts` and `bot.ts` and one bot test name still say "the pile"; filed as B-018. Verdict: merge.
+
+- **B-005.1**, branch `backend/B-005.1-livelock`. Tests first (`ff28d3e`): 22 seeded bots-only games that stalled, with a 1,500-move cap and every card accounted for, plus `PlayerView` fixtures for the cycle-breaking rule and three controls. Approved by the techlead after confirming that exactly the 24 new tests failed and the thirty games passed unchanged (`playOut` gained an optional cap whose default keeps every existing call identical). Fix (`ce4cb26`), 32 lines in `bot.ts`: once `dragstapeln` is empty and the ranks in `sedda kort` repeat over at least 16 cards, a bot lays every card of a randomly chosen playable rank. It never declines a legal play and reads only `sedda kort` and `dragstapelnCount`, both `PlayerView` fields, so ADR 0002 holds. Test files unchanged by the fix. Suite: 85 tests pass. Found on the way: B-016 and B-017, filed separately. Verdict: merge.
+
+- **O-006**, branch `techlead/O-006-cloudflare-access`. Backlog only: why Cloudflare stopped building, and that it builds again. Checked: the branch's push produced successful Cloudflare checks on both projects and working previews, which is the evidence for striking O-006 through. `guard`: PASS (two commits, both `O-006:`). Verdict: merge; the merge is also the first production build since September.
 
 **Statistics:** —
 
@@ -331,6 +355,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - ~~**O-002** Custom domain game.skitgubbe.nu.~~ Done 2026-09-27. Unblocked S-005b.
 - **O-003** A fine-grained GitHub token with issue access, so agents can write issues. Deferred by the product owner 2026-09-27. Unblocks nothing while the backlog lives in this file.
 - **O-004** Isolate frontend builds from the agents. Proposed; see Q-5.
+- ~~**O-006** Cloudflare stopped building the repository, for production and previews alike: from 2026-12-28 pushes got no Cloudflare check on GitHub, game.skitgubbe.nu kept serving the September build, and branches got no preview.~~ Cause found 2026-12-29: the Cloudflare GitHub app's repository access did not include this repository. The product owner added it on 2026-12-29, and the next push built on both projects with previews. Done 2026-12-29.
 - **O-005** Whatever a headless browser for `qa` needs that agents cannot set up themselves. To be confirmed when Playwright is first tried.
 
 ## Open questions for the product owner
@@ -355,12 +380,20 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 11. ~~**Q-11** The same-rank rule is not in the rules text in `functions/ask.js` or on the rules page. May it be added?~~ Answered 2026-09-27: yes. Moved into S-016 as S-016.1.
 12. **Q-12** B-004: should the rules site serve only its own files? It needs the rules project in the Cloudflare dashboard to publish a folder instead of the repo root, and the rules page's files moved into it. It matters before the repository is made private.
 
+13. ~~**Q-13** Do B-005 (livelock) and B-006 (finishing on `fyra lika`) join sprint 6?~~ Answered 2026-12-24: yes, both.
+14. ~~**Q-14** After a successful `chansa`, does the player play again or does the turn pass?~~ Answered 2026-12-24: the turn passes, as the game does today; the rules text must say so clearly (S-016.1). S-008's criterion is corrected.
+15. ~~**Q-15** to **Q-24**: the procedure of `förberedelserundan`, what a player may do with their `platser`, drawing, who starts, `sedda kort`, undo, and how the bots play `förberedelserundan`.~~ Answered 2026-12-27 and 2026-12-28. Moved into S-016.
+25. ~~**Q-25** Must a saved game be exportable as JSON (S-014)?~~ Answered 2026-12-24: yes, but later: S-023.
+26. **Q-26** G-1: when the human answers after the bots' moves in `förberedelserundan`, may they lay cards on the bots, or only handle their own cards? `game-designer` recommends own cards only, because a lay in the answer can never be answered.
+27. **Q-27** B-016: what does a player do whose only cards are forbidden finishers when `högen` is empty and nobody else can play?
+
 ## Later
 
 | ID | Story | Epic | Blocked by |
 |---|---|---|---|
 | S-017 | Sound | E-5 | Needs a decision on which moments deserve it |
 | S-019 | End-to-end tests with Playwright, with delays skipped | E-2 | Waits until the UI stops moving; flaky tests are worse than none |
+| S-023 | Export a saved game as JSON, to turn it into a test fixture (from S-014) | E-5 | Deferred by the product owner 2026-12-24 (Q-25) |
 | S-020 | Score across several games | E-5 | Deliberately out of v1 |
 | S-018 | Online multiplayer | E-4 | Deliberately out of v1; `PlayerView` is shaped so it becomes a transport problem |
 
@@ -368,6 +401,20 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 | ID | Bug | Found | Status |
 |---|---|---|---|
+| B-018 | Comments in `moves.ts` and `bot.ts` and one bot test name say "the pile" where the domain term is `högen` (hard rule 9) | `guard`, sprint 6 | `open` |
+| B-017 | A player whose only cards of a rank are forbidden finishers may not lay even one of them: with `2 2` and nothing else, laying one 2 would not finish the player, but `legalPlays` and `legalMovesForView` drop the whole rank | B-005.1 | `open` |
+| B-016 | Dead end: two players left, one holding only an A, the other only a 10, `högen` empty, no bordskort. Neither may finish, so both stand over forever. Reached by turning the last `dolt bordskort`, so a human can hit it too. Needs a rule from the product owner (Q-27) | B-005.1 | `open` |
+| B-015 | The engine accepts six players, but 6 × 9 = 54 cards cannot be dealt from 52; the app offers at most four, so nothing breaks today | S-016.0 | `open` |
+| B-014 | The test "is unavailable twice in one turn" (`engine.test.ts:206`) can never fail | S-022 | `open` |
+| B-013 | Level 3 becomes `skitgubbe` more often than level 2 in simulation; likely its `chansa` rule of thumb | S-016.0 | `open` |
+| B-012 | English UI says "stand over" and "face-down card"; the rules page says "skip your turn" and "hidden table cards" | S-022 | `open` |
+| B-011 | The game's page title and description are Swedish only, even in English | S-022 | `open` |
+| B-010 | After a game ends, the start screen still offers to continue it until the page is reloaded | S-022 | `open` |
+| B-009 | Level 5 (Hajen) plays exactly like level 4: `plansEndgame` is never read | S-022, S-016.0 | `open` |
+| B-008 | Why `chansa` is disabled is shown only as a tooltip, which phones never show | S-022 | `open` |
+| B-007 | CI runs on pushes to `master` and on pull requests only, not on task branches | S-022 | `open` |
+| B-006 | A player can finish on `fyra lika` by turning their last `dolt bordskort` (`moves.ts`, `vändDoltBordskort`) | S-022 | `done` — sprint 6 |
+| B-005 | With only bots left, levels 2 to 5 livelock in 2 to 9 % of games: the last players repeat the same moves forever. The thirty bot-vs-bot games miss it | S-016.0; reproduced by the techlead | `done` — sprint 6 |
 | B-004 | The rules site serves every file in the repository, for example `skitgubbe.nu/CONTEXT.md` and `skitgubbe.nu/game/package.json`, because its Pages project deploys the repo root with no build. Harmless while the repository is public; it would expose everything if the repository were made private | Sprint 6, while checking the domain | `open`, see Q-12 |
 | B-003 | The rules page's Play link pointed to spel.skitgubbe.nu, which does not exist | Sprint 5, while updating the domain | `done` — `16db540` |
 | B-002 | The hand was clipped off both screen edges on a phone past about six cards | In play, on a phone | `done` — `03609fa` |
