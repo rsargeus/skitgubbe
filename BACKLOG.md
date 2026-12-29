@@ -228,7 +228,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
 | S-016.8 | Q-29 in the rules text, `functions/ask.js` and `index.html`, Swedish and English | `done` — techlead; wording approved by the product owner on the branch preview, 2026-12-29 |
 | S-016.9 | Q-29 in the engine: a lay on your own `plats` draws up to 3 | `done` — backend; branch `backend/S-016.9-own-lay-draws` |
-| S-016.10 | Q-30 in the engine: every player acts freely during `förberedelserundan`, not one at a time | `proposed` — backend; after the product owner approves the prototype |
+| S-016.10 | Q-30 in the engine: every player acts freely during `förberedelserundan`, not one at a time | `done` — backend; branch `backend/S-016.10-simultaneous` |
 | S-016.11 | Q-31 in the rules text | `done` — techlead; wording approved by the product owner 2026-12-29, including that a card put on an empty `plats` refills the hand to 3 |
 | S-016.12 | Q-31 in the engine: take up the last card, any card on an empty own `plats` (refilling to 3), no Klar with an empty `plats` | `done` — backend; branch `backend/S-016.12-empty-plats` |
 | B-005.1 | A regression test that reproduces the livelock, then the fix in the bots | `done` — backend |
@@ -298,6 +298,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 - **S-016.2**, branch `ux/S-016.2-forberedelse`. A self-contained prototype in `game/public/design/S-016.2/` with sample data and no external calls, plus `criteria.md` mapping every criterion to a decision. Revised for Q-26, Q-28 to Q-31. A blank page in browsers came from a top-level `const top` clashing with `window.top`; the techlead fixed it (`3bcb4b6`) and the prototype now declares no browser-global names. `guard`: PASS on each revision. Approved by the product owner (Q-32). Verdict: merge.
 - **S-016.3**, branch `game-artist/S-016.3-platser`. Art as code in `game/src/ui/art/` (CSS, one self-made SVG, `LICENSES.md`) and a preview page. Not yet wired into the UI; that is S-016.6. `guard`: PASS. Chosen by the techlead under Q-32. Verdict: merge.
+
+- **S-016.10**, branch `backend/S-016.10-simultaneous`. Q-30 in the engine: any player who is not Klar may act at any time; `applyFörberedelseMove(state, player, move)` names the actor; Klar passes no turn and the round ends on whichever Klar makes everyone Klar; the per-bot action cap counts since that bot's own Klar (`actionsSinceKlar`); `isMyTurn` means "not Klar" during the round; `restoreGame` migrates turn-based saves. Tests first (`90e08ac`), with every changed test listed in the commit, including the simulations now picking a seeded actor among those not Klar, and a one-line change to `storage.test.ts` approved explicitly; approved after confirming 24 failed for the right reasons. Implementation (`b2ca966`) changes no test. Interleaving made no bot reach the action cap or the lay cap. Suite 270; build passes. Verdict: merge.
 
 **Statistics:** —
 

@@ -4,8 +4,14 @@
  * Games saved before förberedelserundan existed (storage key
  * `skitgubbe:game:v1`) have no phase and no platser. They are always in play,
  * so they are migrated: each remaining öppet bordskort gets its own plats, in
- * order, and each remaining dolt bordskort likewise. Anything that is not
- * recognisably a game is discarded (null), never allowed to crash the app.
+ * order, and each remaining dolt bordskort likewise.
+ *
+ * Games saved by the turn-based förberedelserundan, before Q-30, count actions
+ * in one `actionsThisTurn` for the player whose turn it was. That count moves
+ * to that player in the per-player `actionsSinceKlar`, if they are not Klar.
+ *
+ * Anything that is not recognisably a game is discarded (null), never allowed
+ * to crash the app.
  */
 import { Card, RANK_ORDER, SUITS } from './cards';
 import { GameState, TABLE_SIZE } from './state';
@@ -33,12 +39,23 @@ function isFörberedelse(value: unknown, players: number): boolean {
     Array.isArray(value.klar) &&
     value.klar.length === players &&
     value.klar.every((k) => typeof k === 'boolean') &&
-    Number.isInteger(value.actionsThisTurn) &&
+    Array.isArray(value.actionsSinceKlar) &&
+    value.actionsSinceKlar.length === players &&
+    value.actionsSinceKlar.every((n) => Number.isInteger(n) && n >= 0) &&
     Array.isArray(value.lays) &&
     value.lays.every((l) => isObject(l) && isCard(l.card)) &&
     Array.isArray(value.takenUp) &&
     value.takenUp.every((t) => isObject(t) && isCard(t.card))
   );
+}
+
+/** Before Q-30: one count for the player whose turn it was. Leaves anything malformed for the check after. */
+function migrateTurnBasedCount(round: unknown, turn: number): void {
+  if (!isObject(round) || round.actionsSinceKlar !== undefined) return;
+  if (!Number.isInteger(round.actionsThisTurn) || !Array.isArray(round.klar)) return;
+  const count = round.actionsThisTurn as number;
+  round.actionsSinceKlar = round.klar.map((klar, id) => (id === turn && klar === false ? count : 0));
+  delete round.actionsThisTurn;
 }
 
 export function restoreGame(raw: unknown): GameState | null {
@@ -75,8 +92,9 @@ export function restoreGame(raw: unknown): GameState | null {
   }
   if (state.förberedelse === null) {
     if (state.phase === 'förberedelserundan') return null;
-  } else if (!isFörberedelse(state.förberedelse, state.players.length)) {
-    return null;
+  } else {
+    migrateTurnBasedCount(state.förberedelse, state.turn as number);
+    if (!isFörberedelse(state.förberedelse, state.players.length)) return null;
   }
   return state as unknown as GameState;
 }
