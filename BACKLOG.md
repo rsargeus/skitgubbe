@@ -214,7 +214,7 @@ For B-009 and B-013, `game-designer` first proposes how the levels should differ
 - **Sprint start**, branch `techlead/sprint-7-start`. The approval, Q-27, the O-005 deferral. `guard`: BLOCK on a wording that described the machine, reworded; then PASS. Verdict: merge.
 
 
-- **B-017.1**, branch `backend/B-017.1-partial-lay`. `legalPlays` and `legalMovesForView` now cap a rank at one less than held when laying all would finish the player on an A, a 2, a 10 or `fyra lika`, instead of dropping the rank. Tests first (`bb7cfda`, 12 tests from state and view, 7 failing for the bug); implementation (`570106b`) changes no test. The thirty games and the B-005 deals pass unchanged. Suite 489; build passes. Verdict: merge.
+- **B-017.1**, branch `backend/B-017.1-partial-lay`. `legalPlays` and `legalMovesForView` now cap a rank at one less than held when laying all would finish the player on an A, a 2, a 10 or `fyra lika`, instead of dropping the rank. Tests first (`bb7cfda`, 12 tests from state and view, 7 failing for the bug); implementation (`570106b`) changes no test. The thirty games and the B-005 deals pass unchanged. Suite 489; build passes. `guard`: PASS. Verdict: merge.
 
 **Statistics:** —
 
