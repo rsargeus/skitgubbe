@@ -95,7 +95,7 @@ export function prepState(spec: PrepSpec): GameState {
     phase: spec.phase ?? 'förberedelserundan',
     förberedelse: {
       klar: spec.klar ?? players.map(() => false),
-      actionsThisTurn: 0,
+      actionsSinceKlar: players.map(() => 0),
       lays: spec.lays ?? [],
       takenUp: spec.takenUp ?? [],
     },
