@@ -215,7 +215,7 @@ describe('C: the human\'s moves', () => {
 
   it('C-10: the status line says what the last action did', () => {
     const state = prepState(TABLE);
-    const { state: next, events } = applyFörberedelseMove(state, { type: 'byt', card: card('K♥'), plats: 1 });
+    const { state: next, events } = applyFörberedelseMove(state, state.turn, { type: 'byt', card: card('K♥'), plats: 1 });
     const root = render(
       controller({}, { view: humanView(next), status: { type: 'action', events, before: humanView(state), after: humanView(next) } }),
     );
@@ -408,7 +408,7 @@ describe('G: the end of förberedelserundan', () => {
       dragstapeln: '8♦ 3♣',
       klar: [false, true, true],
     });
-    const { state: next, events } = applyFörberedelseMove(state, { type: 'klar' });
+    const { state: next, events } = applyFörberedelseMove(state, state.turn, { type: 'klar' });
     const end = { events, before: humanView(state), after: humanView(next) };
     const root = render({ ...controller(), view: humanView(next), end });
 

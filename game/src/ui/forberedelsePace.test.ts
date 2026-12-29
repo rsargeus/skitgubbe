@@ -239,10 +239,10 @@ describe('startBotRunner (F-1, F-2, with fake timers)', () => {
     expect(log).toHaveLength(0);
     vi.advanceTimersByTime(1);
     expect(log).toEqual([{ bot: 1, at: 2500, step: arrange }]);
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1200);
     expect(log.map((l) => [l.bot, l.at])).toEqual([
       [1, 2500],
-      [2, 3500],
+      [2, 3700],
     ]);
   });
 

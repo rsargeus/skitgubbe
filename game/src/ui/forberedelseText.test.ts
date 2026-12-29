@@ -39,7 +39,7 @@ const SAMPLE: PrepSpec = {
 /** One action, applied by the engine for whoever holds the turn in the fixture, and its status line. */
 function line(spec: Partial<PrepSpec>, move: FörberedelseMove, language: Language = 'sv'): string {
   const state: GameState = prepState({ ...SAMPLE, ...spec });
-  const { state: next, events } = applyFörberedelseMove(state, move);
+  const { state: next, events } = applyFörberedelseMove(state, state.turn, move);
   return describePrepEvents(events, humanView(state), humanView(next), text(language));
 }
 
@@ -48,7 +48,7 @@ function lines(spec: Partial<PrepSpec>, moves: FörberedelseMove[], language: La
   const before = humanView(state);
   const events: FörberedelseEvent[] = [];
   for (const move of moves) {
-    const result = applyFörberedelseMove(state, move);
+    const result = applyFörberedelseMove(state, state.turn, move);
     state = result.state;
     events.push(...result.events);
   }
@@ -386,7 +386,7 @@ describe('the end of the round (G-1)', () => {
       ...spec,
     });
     const before: PlayerView = humanView(state);
-    const { state: next, events } = applyFörberedelseMove(state, { type: 'klar' });
+    const { state: next, events } = applyFörberedelseMove(state, state.turn, { type: 'klar' });
     expect(next.phase).toBe('play');
     return endSummary(events, before, humanView(next), text(language));
   }

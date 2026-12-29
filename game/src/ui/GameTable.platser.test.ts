@@ -120,7 +120,7 @@ describe('G-3: play begins', () => {
       dragstapeln: '8♦ 3♣',
       klar: [false, true, true],
     });
-    const { state: next, events } = applyFörberedelseMove(state, { type: 'klar' });
+    const { state: next, events } = applyFörberedelseMove(state, state.turn, { type: 'klar' });
     return { next, banner: { events, before: humanView(state), after: humanView(next) } };
   }
 

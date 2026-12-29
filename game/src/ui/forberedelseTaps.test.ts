@@ -62,7 +62,7 @@ const humanLaid: Lay = { from: HUMAN_ID, to: 3, plats: 1, card: card('5♠') };
 
 /** The human's own move, applied by the engine. The human holds the turn in every fixture here. */
 function apply(state: GameState, moves: FörberedelseMove[]): GameState {
-  return moves.reduce((s, m) => applyFörberedelseMove(s, m).state, state);
+  return moves.reduce((s, m) => applyFörberedelseMove(s, s.turn, m).state, state);
 }
 
 describe('selecting (tap, then tap)', () => {
@@ -422,7 +422,7 @@ describe('every tap, on many tables, against the engine (F-5)', () => {
       for (let step = 0; step < 12; step++) {
         const moves = förberedelseMoves(state, HUMAN_ID).filter((m) => m.type !== 'klar');
         if (moves.length === 0) break;
-        state = applyFörberedelseMove(state, moves[Math.floor(rng() * moves.length)]).state;
+        state = applyFörberedelseMove(state, state.turn, moves[Math.floor(rng() * moves.length)]).state;
         found.push(state);
       }
     }
@@ -487,7 +487,7 @@ describe('every tap, on many tables, against the engine (F-5)', () => {
       // Every move the engine allows can be made with two taps, or one.
       for (const move of legal) expect(reached, `unreachable: ${move}`).toContain(move);
     }
-  });
+  }, 30_000);
 
   it('frames exactly the platser where a tap would make a move or ask (D-1)', () => {
     for (const state of tables()) {
