@@ -325,6 +325,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - **S-016.7**, branch `qa/S-016.7-forberedelse`. `docs/qa/S-016.7.md` only. Checked that nothing describes the environment beyond the missing browser, that "not checked" is never counted as holding, and that the product owner's "Det var bra!" is recorded as their own check. `guard`: PASS. Verdict: merge.
 - **B-020.1**, branch `frontend/B-020.1-bots-on-start-screen`. The bots, in `förberedelserundan` and in play, act and the game is saved only while the game table shows; the play-phase flaw had existed since v1. Tests first (`788d18d`): 13 tests through two seams, `startPrepBots` and `scheduleBotTurn`, which the hooks now call; approved after confirming that 6 failed because of the bug. Fix (`1f74b05`), four UI files, no test changed. The wiring of the hooks themselves has no test without a DOM harness, so a browser check remains. Suite 477; build passes. `guard`: PASS. Verdict: merge.
 
+- **Sprint close**, branch `techlead/sprint-6-close`. The statistics, the review and the sprint 7 proposal below. `guard`: BLOCK on Q-27 counted as answered and on an overstated list of rules text, both fixed; then PASS. Verdict: merge.
+
 **Statistics:** from this project's own session logs, from 2026-12-24, reading only timestamps, token counts, agent types and the task ID at the start of each agent's prompt. Active time is the sum of gaps between events of at most 5 minutes; the product owner's time is not measured.
 
 | Role | Agents | Active time | Input | Cache read | Cache write | Output |
