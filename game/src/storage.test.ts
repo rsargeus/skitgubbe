@@ -54,6 +54,7 @@ describe('loading a saved game', () => {
   it('returns a game saved during förberedelserundan as it was', () => {
     const state = applyFörberedelseMove(
       createGame({ playerNames: ['Du', 'Bot 1'], seed: 4, förberedelserundan: true }),
+      0,
       { type: 'klar' },
     ).state;
     saveGame(state, 4);

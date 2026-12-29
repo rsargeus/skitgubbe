@@ -167,7 +167,7 @@ function clone(state: GameState): GameState {
     ...state,
     förberedelse: {
       klar: [...f.klar],
-      actionsThisTurn: f.actionsThisTurn,
+      actionsSinceKlar: [...f.actionsSinceKlar],
       lays: [...f.lays],
       takenUp: [...f.takenUp],
     },
@@ -205,8 +205,14 @@ function drawUpTo3(state: GameState, player: Player): number {
   return drew;
 }
 
-/** Apply a move by the player whose turn it is. Throws on an illegal move. */
-export function applyFörberedelseMove(state: GameState, move: FörberedelseMove): FörberedelseResult {
+/**
+ * Apply `actor`'s move. Throws on an illegal move.
+ *
+ * S-016.10 stub: the signature names the actor (Q-30), but the engine still
+ * takes turns in seat order and acts as `state.turn`.
+ */
+export function applyFörberedelseMove(state: GameState, actor: PlayerId, move: FörberedelseMove): FörberedelseResult {
+  void actor;
   if (!inRound(state)) throw new Error('Not in förberedelserundan');
   if (!förberedelseMoves(state, state.turn).some((m) => sameMove(m, move))) {
     throw new Error(`Illegal move in förberedelserundan: ${JSON.stringify(move)}`);
@@ -271,8 +277,8 @@ export function applyFörberedelseMove(state: GameState, move: FörberedelseMove
     }
   }
 
-  round.actionsThisTurn++;
-  if (player.isBot && round.actionsThisTurn >= BOT_ACTIONS_PER_TURN) {
+  round.actionsSinceKlar[player.id]++;
+  if (player.isBot && round.actionsSinceKlar[player.id] >= BOT_ACTIONS_PER_TURN) {
     fillEmptyPlatser(next, player, events);
     sayKlar(next, player, true, events);
   }
@@ -303,7 +309,7 @@ function fillEmptyPlatser(state: GameState, player: Player, events: Förberedels
 function sayKlar(state: GameState, player: Player, forced: boolean, events: FörberedelseEvent[]): void {
   const round = state.förberedelse!;
   round.klar[player.id] = true;
-  round.actionsThisTurn = 0;
+  round.actionsSinceKlar[player.id] = 0;
   events.push({ type: 'sa-klar', player: player.id, forced });
 
   const count = state.players.length;

@@ -38,8 +38,12 @@ export type TakenUp = { player: PlayerId; plats: number; card: Card };
 export type Förberedelse = {
   /** Indexed by PlayerId: pressed Klar, and nobody has laid a card on them since. */
   klar: boolean[];
-  /** Actions (not counting Klar) the player whose turn it is has made this turn. */
-  actionsThisTurn: number;
+  /**
+   * Indexed by PlayerId: actions (not counting Klar) each player has made
+   * since their last Klar. Reset at that player's Klar and when their Klar is
+   * lifted. Bounds a bot's actions (BOT_ACTIONS_PER_TURN), one bot at a time.
+   */
+  actionsSinceKlar: number[];
   /** Every lay on an opponent this round, in order. Never the card drawn after it. */
   lays: Lay[];
   /** Every card taken from a plats into a hand, by take-up or by swap, in order. */
@@ -121,7 +125,7 @@ export function createGame({
   return {
     phase: förberedelserundan ? 'förberedelserundan' : 'play',
     förberedelse: förberedelserundan
-      ? { klar: players.map(() => false), actionsThisTurn: 0, lays: [], takenUp: [] }
+      ? { klar: players.map(() => false), actionsSinceKlar: players.map(() => 0), lays: [], takenUp: [] }
       : null,
     players,
     högen: [],

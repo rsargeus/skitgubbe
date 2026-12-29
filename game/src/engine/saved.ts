@@ -33,7 +33,9 @@ function isFörberedelse(value: unknown, players: number): boolean {
     Array.isArray(value.klar) &&
     value.klar.length === players &&
     value.klar.every((k) => typeof k === 'boolean') &&
-    Number.isInteger(value.actionsThisTurn) &&
+    Array.isArray(value.actionsSinceKlar) &&
+    value.actionsSinceKlar.length === players &&
+    value.actionsSinceKlar.every((n) => Number.isInteger(n) && n >= 0) &&
     Array.isArray(value.lays) &&
     value.lays.every((l) => isObject(l) && isCard(l.card)) &&
     Array.isArray(value.takenUp) &&
