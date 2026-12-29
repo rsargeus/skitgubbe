@@ -103,7 +103,7 @@ The rules engine and the table: from the deal to a crowned `skitgubbe`. The engi
   - [x] The end screen shows the finishing order and names the `skitgubbe`
   - [x] "Play again" starts a fresh game with the same settings
   - [x] No score is kept across games
-- **S-016** `Förberedelserundan`. `in progress` — sprint 6.
+- **S-016** `Förberedelserundan`. `done` — sprint 6.
   - Rules as stated in `functions/ask.js` and on the rules page: every player moves cards freely between hand and their own `öppna bordskort` until everyone is satisfied; a hand card may be placed on an opponent's `öppna bordskort`, and the player then draws back up to at most 3 in hand; an opponent may pick their `öppna bordskort` up into their hand, even past 3; `dolda bordskort` are not touched.
   - **Decided 2026-09-27 (Q-8):** a hand card may be placed on an opponent's `öppet bordskort` only if it is the same rank.
   - **Decided 2026-09-27 (Q-9):** several cards on one `öppet bordskort` are played like any `öppna bordskort` of the same rank: one of them or all of them, in one move. The same holds across `platser`: three 7s on three `platser` can be played together. The engine already keeps `öppna bordskort` as one list, so this needs no engine change; the UI must show several cards on one `plats`.
@@ -184,9 +184,27 @@ How the work itself is organised.
 
 ## Sprints
 
+### Sprint 7 — `proposed`
+
+**Goal:** the game plays by its rules in every corner, the bots are what their levels promise, and `qa` can test in a browser.
+
+| ID | Story | Epic | Role | Status |
+|---|---|---|---|---|
+| O-005 | A headless browser `qa` can drive, so look-and-feel criteria stop resting on the product owner's phone | E-6 | operator | `proposed` |
+| B-016 | The dead end where every remaining player holds only forbidden finishers and `högen` is empty; needs the product owner's rule (Q-27) | E-3 | game-designer, backend | `proposed` |
+| B-017 | A rank that would finish the player may not even be laid in part (`2 2` cannot lay one 2) | E-3 | backend | `proposed` |
+| B-009 | Level 5 plays exactly like level 4 | E-4 | game-designer, backend | `proposed` |
+| B-013 | Level 3 loses more often than level 2 | E-4 | game-designer, backend | `proposed` |
+| B-010 | The start screen offers to continue a finished game | E-5 | frontend | `proposed` |
+| B-021 | A reload forgets a lifted Klar | E-5 | frontend | `proposed` |
+| B-007 | CI runs only on `master` and pull requests, not on task branches | E-2 | techlead | `proposed` |
+
+**Dependency check:** to be written when the product owner wants sprint 7 planned in detail; O-005 needs the operator, and B-016 needs Q-27 answered.
+
+
 Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They predate this way of working: there was no sprint proposal, no approval, no test approval and no recorded code review. They are written down so the history is in one place, not to suggest otherwise.
 
-### Sprint 6 — `approved` (2026-12-24)
+### Sprint 6 — `done` (2026-12-24 to 2026-12-29)
 
 **Goal:** the product owner sees all past and planned work in one place and knows which of the v1 acceptance criteria actually hold, and the player gets `förberedelserundan` before the first move.
 
@@ -194,7 +212,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 |---|---|---|---|---|
 | S-021 | The backlog is in `BACKLOG.md` | E-6 | techlead | `done` — requested directly by the product owner on 2026-09-27, before sprint 6 was proposed; merged 2026-09-28 from branch `techlead/S-021-backlog-and-way-of-working` |
 | S-022 | Verify every v1 acceptance criterion against code, tests and the live site; tick what holds, file a bug for what does not | E-6 | qa | `done` — 51 hold, 9 do not, 8 not checked; `docs/qa/S-022.md`. After the product owner's decision Q-14, S-008's criterion 3 holds under corrected wording, so 52 hold and 8 do not |
-| S-016 | `Förberedelserundan`: the player arranges their cards, and may place cards on the opponents', before the first move | E-3 | several | `in progress` |
+| S-016 | `Förberedelserundan`: the player arranges their cards, and may place cards on the opponents', before the first move | E-3 | several | `done` |
 | B-005 | Bots can livelock the game when only bots are left | E-4 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-005.1-livelock` |
 | B-006 | A player can finish on `fyra lika` with their last `dolt bordskort` | E-3 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-006.1-fyra-lika-dolt` |
 | B-020 | The bots play a hidden game behind the start screen and save it | E-5 | frontend | `done` — added with the product owner's approval 2026-12-29; branch `frontend/B-020.1-bots-on-start-screen` |
@@ -307,9 +325,29 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - **S-016.7**, branch `qa/S-016.7-forberedelse`. `docs/qa/S-016.7.md` only. Checked that nothing describes the environment beyond the missing browser, that "not checked" is never counted as holding, and that the product owner's "Det var bra!" is recorded as their own check. `guard`: PASS. Verdict: merge.
 - **B-020.1**, branch `frontend/B-020.1-bots-on-start-screen`. The bots, in `förberedelserundan` and in play, act and the game is saved only while the game table shows; the play-phase flaw had existed since v1. Tests first (`788d18d`): 13 tests through two seams, `startPrepBots` and `scheduleBotTurn`, which the hooks now call; approved after confirming that 6 failed because of the bug. Fix (`1f74b05`), four UI files, no test changed. The wiring of the hooks themselves has no test without a DOM harness, so a browser check remains. Suite 477; build passes. `guard`: PASS. Verdict: merge.
 
-**Statistics:** —
+- **Sprint close**, branch `techlead/sprint-6-close`. The statistics, the review and the sprint 7 proposal below. `guard`: BLOCK on Q-27 counted as answered and on an overstated list of rules text, both fixed; then PASS. Verdict: merge.
 
-**Review:** —
+**Statistics:** from this project's own session logs, from 2026-12-24, reading only timestamps, token counts, agent types and the task ID at the start of each agent's prompt. Active time is the sum of gaps between events of at most 5 minutes; the product owner's time is not measured.
+
+| Role | Agents | Active time | Input | Cache read | Cache write | Output |
+|---|---|---|---|---|---|---|
+| techlead | 1 | 155 min | 1,472 | 258,390,619 | 6,330,044 | 446,905 |
+| backend | 7 | 70 min | 1,052 | 48,331,693 | 1,746,016 | 776,230 |
+| frontend | 3 | 42 min | 698 | 61,142,147 | 1,148,792 | 690,865 |
+| game-designer | 1 | 35 min | 374 | 22,403,556 | 880,638 | 407,153 |
+| ux | 1 | 26 min | 408 | 27,579,071 | 1,179,903 | 378,908 |
+| guard | 22 | 19 min | 650 | 8,961,429 | 2,305,962 | 239,838 |
+| qa | 2 | 17 min | 282 | 13,700,473 | 616,774 | 217,025 |
+| game-artist | 1 | 5 min | 98 | 2,428,149 | 123,986 | 68,935 |
+
+Known gaps: S-021's work in September is not included; a resumed agent counts once; the active-time rule undercounts long silent steps such as simulations, and counts the techlead's waiting between messages as idle.
+
+**Review:**
+- **Goal met.** The product owner sees all past and planned work in `BACKLOG.md`; every v1 criterion was checked (S-022); and `förberedelserundan` is live on game.skitgubbe.nu, played against the real bots, simultaneous, at a calm pace.
+- **Delivered:** S-021, S-022, S-016 (.0–.12), S-024 (sorted hand), B-005 (bot livelock), B-006 (finishing on `fyra lika`), B-019 (bots' rows), B-020 (bots behind the start screen), O-006, and the rules text on skitgubbe.nu for Q-8, Q-9, Q-14, Q-16 to Q-21, Q-29 and Q-31.
+- **What review caught:** `guard` blocked machine details and a rule the product owner had left out in the backlog; English synonyms for domain terms; rules page and AI text disagreeing; the dropped "en gång per tur"; product-owner attributions for techlead choices; a commit that reached `master` without a branch (recorded as a breach of hard rule 4). Test approval caught tests that could pass for the wrong reason.
+- **What reality caught:** Cloudflare had stopped building because its GitHub app lost access to the repository (O-006); a prototype that was blank in every browser because of a global name clash; bots playing behind the start screen (B-020), found only by `qa` reading the merged code; the product owner's own play changing three rules (Q-29, Q-30, Q-31). No agent had a browser (O-005), so every look-and-feel check rested on the product owner's phone.
+- **Decisions along the way:** Q-13 to Q-32 except Q-27, which is still open; all recorded under S-016 or with their items.
 
 ### Sprint 5 — `done` (2026-09-27)
 
