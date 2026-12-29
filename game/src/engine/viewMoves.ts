@@ -25,10 +25,13 @@ export function legalMovesForView(view: PlayerView): Move[] {
 
     for (const [rank, group] of groupByRank(cards)) {
       if (!canPlayOn(view.högen, rank)) continue;
+      // Laying every card of the rank may not finish the player on an A, a 2,
+      // a 10 or fyra lika; fewer cards leave one behind and stay legal.
       const wouldFinish = wouldEmptyEverything(view, group.length);
-      if (wouldFinish && isForbiddenFinisher(rank)) continue;
-      if (wouldFinish && makesFyraLika([...view.högen, ...group])) continue;
-      for (let count = 1; count <= group.length; count++) moves.push({ type: 'play', rank, count });
+      const forbidden =
+        wouldFinish && (isForbiddenFinisher(rank) || makesFyraLika([...view.högen, ...group]));
+      const maxCount = forbidden ? group.length - 1 : group.length;
+      for (let count = 1; count <= maxCount; count++) moves.push({ type: 'play', rank, count });
     }
 
     if (canChansaFromView(view)) moves.push({ type: 'chansa' });

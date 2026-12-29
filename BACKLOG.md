@@ -191,7 +191,7 @@ How the work itself is organised.
 | ID | Story | Epic | Role | Status |
 |---|---|---|---|---|
 | B-016 | The dead end where every remaining player can only stand over: shared `skitgubbe` (Q-27), in the engine, the end screen and the rules text | E-3 | game-designer, backend, frontend | `todo` |
-| B-017 | A rank that would finish the player may not even be laid in part (`2 2` cannot lay one 2) | E-3 | backend | `todo` |
+| B-017 | A rank that would finish the player may not even be laid in part (`2 2` cannot lay one 2) | E-3 | backend | `done` — branch `backend/B-017.1-partial-lay` |
 | B-009 | Level 5 plays exactly like level 4 | E-4 | game-designer, backend | `todo` |
 | B-013 | Level 3 loses more often than level 2 | E-4 | game-designer, backend | `todo` |
 | B-010 | The start screen offers to continue a finished game | E-5 | frontend | `todo` |
@@ -213,6 +213,8 @@ For B-009 and B-013, `game-designer` first proposes how the levels should differ
 
 - **Sprint start**, branch `techlead/sprint-7-start`. The approval, Q-27, the O-005 deferral. `guard`: BLOCK on a wording that described the machine, reworded; then PASS. Verdict: merge.
 
+
+- **B-017.1**, branch `backend/B-017.1-partial-lay`. `legalPlays` and `legalMovesForView` now cap a rank at one less than held when laying all would finish the player on an A, a 2, a 10 or `fyra lika`, instead of dropping the rank. Tests first (`bb7cfda`, 12 tests from state and view, 7 failing for the bug); implementation (`570106b`) changes no test. The thirty games and the B-005 deals pass unchanged. Suite 489; build passes. `guard`: PASS. Verdict: merge.
 
 **Statistics:** —
 
@@ -515,7 +517,7 @@ Known gaps: S-021's work in September is not included; a resumed agent counts on
 | B-021 | After a reload, a lifted Klar is forgotten: no "Du är inte klar längre" banner or glow, and the button reads "Klar" instead of "Klar igen" | S-016.7 | `open` |
 | B-020 | The bots play a hidden game behind the start screen: the round's bot runner starts whenever the state is in `förberedelserundan`, whatever screen shows, and every action is saved. A new visitor later sees "Fortsätt" for a game they never started; a saved game in the round goes on being played behind the start screen | S-016.7; confirmed by the techlead in the code | `done` — sprint 6 |
 | B-018 | Comments in `moves.ts` and `bot.ts` and one bot test name say "the pile" where the domain term is `högen` (hard rule 9) | `guard`, sprint 6 | `open` |
-| B-017 | A player whose only cards of a rank are forbidden finishers may not lay even one of them: with `2 2` and nothing else, laying one 2 would not finish the player, but `legalPlays` and `legalMovesForView` drop the whole rank | B-005.1 | `open` |
+| B-017 | A player whose only cards of a rank are forbidden finishers may not lay even one of them: with `2 2` and nothing else, laying one 2 would not finish the player, but `legalPlays` and `legalMovesForView` drop the whole rank | B-005.1 | `done` — sprint 7 |
 | B-016 | Dead end: two players left, one holding only an A, the other only a 10, `högen` empty, no bordskort. Neither may finish, so both stand over forever. Reached by turning the last `dolt bordskort`, so a human can hit it too. Needs a rule from the product owner (Q-27) | B-005.1 | `open` |
 | B-015 | The engine accepts six players, but 6 × 9 = 54 cards cannot be dealt from 52; the app offers at most four, so nothing breaks today | S-016.0 | `open` |
 | B-014 | The test "is unavailable twice in one turn" (`engine.test.ts:206`) can never fail | S-022 | `open` |
