@@ -8,12 +8,14 @@ import { ForberedelseTable } from './ForberedelseTable';
 import { GameTable } from './GameTable';
 import { StartScreen } from './StartScreen';
 import { newGame } from './newGame';
+import { resumeOffer } from './resumeOffer';
 import { Screen, tableShowing } from './screen';
 import { useGame } from './useGame';
 
 export function App() {
   const [settings, setSettings] = useState(() => (typeof window === 'undefined' ? DEFAULT_SETTINGS : loadSettings()));
-  const [saved] = useState(() => (typeof window === 'undefined' ? null : loadGame()));
+  // B-010.1: what "Fortsätt" offers, read from the save each time the start screen shows.
+  const [offer, setOffer] = useState(() => (typeof window === 'undefined' ? null : resumeOffer(loadGame())));
   const [screen, setScreen] = useState<Screen>('start');
   const [seed, setSeed] = useState(() => Date.now());
 
@@ -32,7 +34,8 @@ export function App() {
   const game = useGame(
     settings.level,
     settings.skipAnimations,
-    saved?.state ?? newGame(names, seed),
+    // Both "Spela" and "Fortsätt" reset the game, so nothing here depends on the save (B-010.1).
+    newGame(names, seed),
     // B-020: the game behind the start screen stays still and unsaved.
     tableShowing(screen),
   );
@@ -46,11 +49,16 @@ export function App() {
   }, [game, names]);
 
   const resume = useCallback(() => {
-    if (!saved) return;
-    setSettings((current) => ({ ...current, level: saved.level }));
-    game.reset(saved.state);
+    if (!offer) return;
+    setSettings((current) => ({ ...current, level: offer.level }));
+    game.reset(offer.state);
     setScreen('playing');
-  }, [game, saved]);
+  }, [game, offer]);
+
+  const showStart = useCallback(() => {
+    setOffer(resumeOffer(loadGame()));
+    setScreen('start');
+  }, []);
 
   if (screen === 'start') {
     return (
@@ -63,7 +71,7 @@ export function App() {
         level={settings.level}
         onLevel={(level: BotLevel) => setSettings((s) => ({ ...s, level }))}
         onPlay={startNew}
-        onResume={saved ? resume : undefined}
+        onResume={offer ? resume : undefined}
       />
     );
   }
@@ -84,7 +92,7 @@ export function App() {
   }
 
   if (gameIsOver(game.state)) {
-    return <EndScreen state={game.state} t={t} onAgain={startNew} onSettings={() => setScreen('start')} />;
+    return <EndScreen state={game.state} t={t} onAgain={startNew} onSettings={showStart} />;
   }
 
   return (
