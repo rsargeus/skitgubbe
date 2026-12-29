@@ -196,7 +196,7 @@ How the work itself is organised.
 | B-013 | Level 3 loses more often than level 2 | E-4 | game-designer, backend | `todo` |
 | B-010 | The start screen offers to continue a finished game | E-5 | frontend | `todo` |
 | B-021 | A reload forgets a lifted Klar | E-5 | frontend | `todo` |
-| B-007 | CI runs only on `master` and pull requests, not on task branches | E-2 | techlead | `todo` |
+| B-007 | CI runs only on `master` and pull requests, not on task branches | E-2 | techlead | `done` — branch `techlead/B-007-ci-branches`; accepted by the product owner on 2026-12-29 as an exception to tests-first, because a CI setting has no test to write first; the check, that a task-branch push runs `game-tests`, passed |
 
 For B-009 and B-013, `game-designer` first proposes how the levels should differ, with simulations, and the product owner approves that before the bots change.
 
@@ -490,7 +490,7 @@ Known gaps: S-021's work in September is not included; a resumed agent counts on
 15. ~~**Q-15** to **Q-24**: the procedure of `förberedelserundan`, what a player may do with their `platser`, drawing, who starts, `sedda kort`, undo, and how the bots play `förberedelserundan`.~~ Answered 2026-12-27 and 2026-12-28. Moved into S-016.
 25. ~~**Q-25** Must a saved game be exportable as JSON (S-014)?~~ Answered 2026-12-24: yes, but later: S-023.
 26. ~~**Q-26** G-1: when the human answers after the bots' moves, may they lay cards on the bots, or only handle their own cards?~~ Answered 2026-12-29 with a different rule, which replaces "answer once" in Q-15: Klar holds only until someone touches your cards. Moved into S-016.
-27. ~~**Q-27** B-016: what happens when every remaining player can only stand over?~~ Answered 2026-12-29: C, shared `skitgubbe`. When every remaining player has stood over a full round in a row with `högen` empty, the game ends and all of them are `skitgubbe` together. The techlead's wording of the trigger; the rules text needs the product owner's approval.
+27. ~~**Q-27** B-016: what happens when every remaining player can only stand over?~~ Answered 2026-12-29: C, shared `skitgubbe`. When every remaining player has stood over a full round in a row with `högen` empty, the game ends and all of them are `skitgubbe` together. The techlead's wording of the trigger; the product owner approved the rules text, a third line under "Förbjudna sista drag" and the matching sentence in `functions/ask.js`, on 2026-12-29 (B-016.3).
 28. ~~**Q-28** Does every player refill to 3 when `förberedelserundan` ends?~~ Answered 2026-12-29: yes. Moved into S-016.
 29. ~~**Q-29** Does a lay on your own `plats` draw up to 3 at once, or only at the end of the round?~~ Answered 2026-12-29: at once. Moved into S-016.
 30. ~~**Q-30** Do the bots act after the human's Klar, or at the same time?~~ Answered 2026-12-29: at the same time, at a calm and realistic pace. Moved into S-016.
