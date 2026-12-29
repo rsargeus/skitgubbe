@@ -107,7 +107,12 @@ function table(o: {
   const humans = o.humans ?? [0];
   return {
     phase: 'förberedelserundan',
-    förberedelse: { klar: o.hands.map(() => false), actionsThisTurn: 0, lays: o.lays ?? [], takenUp: o.takenUp ?? [] },
+    förberedelse: {
+      klar: o.hands.map(() => false),
+      actionsSinceKlar: o.hands.map(() => 0),
+      lays: o.lays ?? [],
+      takenUp: o.takenUp ?? [],
+    },
     players: o.hands.map((hand, id) => {
       const platser = o.platser[id];
       const suit = SUITS[id % SUITS.length];
@@ -137,17 +142,17 @@ function table(o: {
 }
 
 /**
- * Let the bot whose turn it is act until it says Klar. Every move must be one
- * the view offers, and the bot must say Klar itself: never by the engine's cap.
+ * Let bot `me` act alone until it says Klar (Q-30: nobody else has to wait or
+ * go first). Every move must be one the view offers, and the bot must say Klar
+ * itself: never by the engine's cap.
  */
-function botTurn(state: GameState, level: BotLevel, rng: Rng) {
-  const me = state.turn;
+function botTurn(state: GameState, level: BotLevel, rng: Rng, me: PlayerId = 1) {
   const moves: FörberedelseMove[] = [];
   const events: FörberedelseEvent[] = [];
   let next = state;
   for (;;) {
     const move = decide(toPlayerView(next, me), level, rng);
-    const result = applyFörberedelseMove(next, move);
+    const result = applyFörberedelseMove(next, me, move);
     moves.push(move);
     events.push(...result.events);
     next = result.state;
@@ -186,12 +191,49 @@ describe('what a bot is given', () => {
     expect(toPlayerView(state, 2).opponents.map((o) => [o.id, o.isBot])).toEqual([[0, true], [1, true]]);
   });
 
-  it('is never asked outside its own turn in förberedelserundan', () => {
+  it('is never asked while it is Klar, nor outside förberedelserundan', () => {
     const view = fview({ hand: [c('4')], platser: STRONG_OWN, opponents: [{ id: 0, platser: [[c('K')], [c('Q')], [c('J')]] }] });
     for (const level of LEVELS) {
       expect(() => decideFörberedelseMove({ ...view, isMyTurn: false }, level, seededRng(1))).toThrow();
       expect(() => decideFörberedelseMove({ ...view, phase: 'play' }, level, seededRng(1))).toThrow();
     }
+  });
+
+  it('is asked whenever it is not Klar, whoever else is acting, and its view says so (Q-30)', () => {
+    for (const turn of [0, 1, 2]) {
+      const state = table({
+        hands: [[c('4')], [c('K'), c('5')], [c('6')]],
+        platser: [
+          [[c('3', 'hearts')], [c('Q', 'hearts')], [c('8', 'hearts')]],
+          [[c('3')], [c('9')], [c('J')]],
+          [[c('7', 'diamonds')], [c('A', 'diamonds')], [c('2', 'diamonds')]],
+        ],
+        turn,
+      });
+      const view = toPlayerView(state, 1);
+      expect(view.isMyTurn, `turn ${turn}`).toBe(true);
+      for (const level of LEVELS) {
+        const move = decide(view, level, seededRng(1));
+        expect(() => applyFörberedelseMove(state, 1, move), `turn ${turn}, level ${level}`).not.toThrow();
+      }
+    }
+  });
+
+  it('is told by its view that it may not act once it is Klar (Q-30)', () => {
+    const state = table({
+      hands: [[c('4')], [c('K'), c('5')]],
+      platser: [
+        [[c('3', 'hearts')], [c('Q', 'hearts')], [c('8', 'hearts')]],
+        [[c('3')], [c('9')], [c('J')]],
+      ],
+      turn: 1,
+    });
+    const klar = applyFörberedelseMove(state, 1, KLAR).state;
+    expect(klar.phase).toBe('förberedelserundan');
+    const view = toPlayerView(klar, 1);
+    expect(view.isMyTurn).toBe(false);
+    expect(förberedelseMovesForView(view)).toEqual([]);
+    for (const level of LEVELS) expect(() => decideFörberedelseMove(view, level, seededRng(1))).toThrow();
   });
 });
 
@@ -615,11 +657,11 @@ describe('Klar', () => {
 
 /**
  * A stand-in for the human: it lays up to two random cards on others over the
- * round, then says Klar whenever it has the turn. It gives the bots something
- * to answer.
+ * round, then says Klar whenever it acts. It gives the bots something to
+ * answer.
  */
-function standInMove(state: GameState, rng: Rng): FörberedelseMove {
-  const view = toPlayerView(state, state.turn);
+function standInMove(state: GameState, me: PlayerId, rng: Rng): FörberedelseMove {
+  const view = toPlayerView(state, me);
   const lays = förberedelseMovesForView(view).filter((m) => m.type === 'lägg-på' && m.player !== view.me);
   const laidSoFar = view.förberedelse!.lays.filter((l) => l.from === view.me).length;
   if (lays.length === 0 || laidSoFar >= 2 || rng() < 0.5) return KLAR;
@@ -628,8 +670,23 @@ function standInMove(state: GameState, rng: Rng): FörberedelseMove {
 
 const ranked = (cards: Card[]) => cards.map((card) => value(card.rank));
 
+/**
+ * Who acts next in a whole round (Q-30: everyone who is not Klar acts at the
+ * same time). The engine imposes no order, so the test chooses one that is
+ * like the table's: one action each in turn, in seat order from the seat after
+ * the last to act, skipping players who are Klar.
+ */
+function nextNotKlar(state: GameState, last: PlayerId): PlayerId {
+  const count = state.players.length;
+  for (let step = 1; step <= count; step++) {
+    const candidate = (last + step) % count;
+    if (!state.förberedelse!.klar[candidate]) return candidate;
+  }
+  throw new Error('Everyone is Klar, yet the round goes on');
+}
+
 describe('whole rounds over seeded deals', () => {
-  it('end with every bot saying Klar itself, within the caps, never by the engine\'s cap', () => {
+  it('end with every bot saying Klar itself, within the caps, never by the engine\'s cap, with everyone acting at once', () => {
     for (let seed = 1; seed <= 300; seed++) {
       const players = 2 + (seed % 3);
       const humanIndex = seed % 2 === 0 ? -1 : 0;
@@ -638,11 +695,12 @@ describe('whole rounds over seeded deals', () => {
       let state = createGame({ playerNames: Array.from({ length: players }, (_, i) => `P${i}`), seed, humanIndex, förberedelserundan: true });
       const isHuman = (id: PlayerId) => !state.players[id].isBot;
 
+      let me = players - 1;
       for (let step = 0; state.phase === 'förberedelserundan'; step++) {
         expect(step, `seed ${seed}: the round did not end`).toBeLessThan(1000);
-        const me = state.turn;
+        me = nextNotKlar(state, me);
         if (isHuman(me)) {
-          state = applyFörberedelseMove(state, standInMove(state, rng)).state;
+          state = applyFörberedelseMove(state, me, standInMove(state, me, rng)).state;
           continue;
         }
 
@@ -671,7 +729,7 @@ describe('whole rounds over seeded deals', () => {
           }
         }
 
-        const result = applyFörberedelseMove(state, move);
+        const result = applyFörberedelseMove(state, me, move);
         expect(result.events.some((e) => e.type === 'sa-klar' && e.forced), `${tag}: the engine had to press Klar`).toBe(false);
         state = result.state;
       }

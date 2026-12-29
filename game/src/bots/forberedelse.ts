@@ -42,7 +42,8 @@ const HIGHEST_LAID = value('9');
  */
 export function decideFörberedelseMove(view: PlayerView, level: BotLevel, rng: Rng = Math.random): FörberedelseMove {
   if (view.phase !== 'förberedelserundan' || !view.förberedelse || !view.isMyTurn) {
-    throw new Error('A bot was asked to act in förberedelserundan outside its own turn');
+    // isMyTurn: in förberedelserundan, the bot is not Klar (Q-30).
+    throw new Error('A bot was asked to act in förberedelserundan while Klar, or outside the round');
   }
 
   const takeUp = level >= 2 ? extraToTakeUp(view) : null;

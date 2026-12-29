@@ -31,6 +31,8 @@ const c = (rank: Rank, suit: Suit = 'spades'): Card => ({ rank, suit });
 /**
  * A table written by hand. `platser[id]` lists player id's three platser, each
  * with its open cards. Players in `humans` are human; everyone else is a bot.
+ * `turn` means nothing to the engine during the round (Q-30); these tests use
+ * it only as the default actor of `act`.
  */
 function prep(o: {
   hands: Card[][];
@@ -43,7 +45,7 @@ function prep(o: {
   humans?: PlayerId[];
   lays?: Lay[];
   takenUp?: TakenUp[];
-  actionsThisTurn?: number;
+  actionsSinceKlar?: number[];
   phase?: GameState['phase'];
 }): GameState {
   const humans = o.humans ?? [0];
@@ -51,7 +53,7 @@ function prep(o: {
     phase: o.phase ?? 'förberedelserundan',
     förberedelse: {
       klar: o.klar ?? o.hands.map(() => false),
-      actionsThisTurn: o.actionsThisTurn ?? 0,
+      actionsSinceKlar: o.actionsSinceKlar ?? o.hands.map(() => 0),
       lays: o.lays ?? [],
       takenUp: o.takenUp ?? [],
     },
@@ -82,7 +84,9 @@ function prep(o: {
   };
 }
 
-const act = (state: GameState, move: FörberedelseMove) => applyFörberedelseMove(state, move);
+/** `player` makes `move`; by default the seat the fixture names in `turn`. */
+const act = (state: GameState, move: FörberedelseMove, player: PlayerId = state.turn) =>
+  applyFörberedelseMove(state, player, move);
 
 /** The open cards on each of a player's platser. */
 const platserCards = (state: GameState, id: PlayerId) => platserOf(state.players[id]).map((p) => p.öppna);
@@ -91,9 +95,9 @@ const hasMove = (moves: FörberedelseMove[], move: FörberedelseMove) =>
   moves.some((m) => JSON.stringify(m) === JSON.stringify(move));
 
 /** An illegal move is neither offered nor accepted. */
-function expectRejected(state: GameState, move: FörberedelseMove) {
-  expect(hasMove(förberedelseMoves(state, state.turn), move), `${JSON.stringify(move)} is offered`).toBe(false);
-  expect(() => act(state, move)).toThrow();
+function expectRejected(state: GameState, move: FörberedelseMove, player: PlayerId = state.turn) {
+  expect(hasMove(förberedelseMoves(state, player), move), `${JSON.stringify(move)} is offered`).toBe(false);
+  expect(() => act(state, move, player)).toThrow();
 }
 
 const sortedJson = (items: unknown[]) => items.map((m) => JSON.stringify(m)).sort();
@@ -114,13 +118,23 @@ function names(count: number): string[] {
   return Array.from({ length: count }, (_, i) => `P${i}`);
 }
 
-/** Klar for everyone, in turn order, until play starts. */
+/** Klar for everyone, in seat order, until play starts. */
 function everyoneKlar(state: GameState): GameState {
   let next = state;
-  for (let i = 0; i < state.players.length && next.phase === 'förberedelserundan'; i++) {
-    next = act(next, { type: 'klar' }).state;
+  for (const player of state.players) {
+    if (next.phase === 'förberedelserundan') next = act(next, { type: 'klar' }, player.id).state;
   }
   return next;
+}
+
+/**
+ * Who acts next in a simulation (Q-30: anyone who is not Klar may act). The
+ * engine imposes no order, so the tests choose one: a seeded pick among the
+ * players who are not Klar, which mixes their actions as freely as possible.
+ */
+function anyoneNotKlar(state: GameState, rng: Rng): PlayerId {
+  const free = state.players.filter((p) => !state.förberedelse!.klar[p.id]).map((p) => p.id);
+  return free[Math.floor(rng() * free.length)];
 }
 
 /**
@@ -129,14 +143,20 @@ function everyoneKlar(state: GameState): GameState {
  * `klarOneIn`, and only when Klar is offered (Q-31: not with an empty plats).
  * It sees only its PlayerView.
  */
-function restlessMove(state: GameState, rng: Rng, klarOneIn: number): FörberedelseMove {
-  const moves = förberedelseMovesForView(toPlayerView(state, state.turn));
+function restlessMove(state: GameState, me: PlayerId, rng: Rng, klarOneIn: number): FörberedelseMove {
+  const moves = förberedelseMovesForView(toPlayerView(state, me));
   const others = moves.filter((m) => m.type !== 'klar');
   const canKlar = moves.some((m) => m.type === 'klar');
   if (canKlar && (others.length === 0 || Math.floor(rng() * klarOneIn) === 0)) return { type: 'klar' };
-  const lays = others.filter((m) => m.type === 'lägg-på' && m.player !== state.turn);
+  const lays = others.filter((m) => m.type === 'lägg-på' && m.player !== me);
   const pool = lays.length > 0 && rng() < 0.5 ? lays : others;
   return pool[Math.floor(rng() * pool.length)];
+}
+
+/** One step of a restless round: a seeded actor among those not Klar makes a restless move. */
+function restlessStep(state: GameState, rng: Rng, klarOneIn: number) {
+  const me = anyoneNotKlar(state, rng);
+  return act(state, restlessMove(state, me, rng, klarOneIn), me);
 }
 
 /** Every structural rule of the round, checked on one state. */
@@ -196,11 +216,14 @@ describe('starting förberedelserundan', () => {
     }
   });
 
-  it('starts in förberedelserundan with the human to act and nobody Klar', () => {
+  it('starts in förberedelserundan with nobody Klar, no actions counted, and every player free to act (Q-30)', () => {
     const state = createGame({ playerNames: names(3), seed: 13, humanIndex: 2, förberedelserundan: true });
     expect(state.phase).toBe('förberedelserundan');
-    expect(state.turn).toBe(2);
-    expect(state.förberedelse).toEqual({ klar: [false, false, false], actionsThisTurn: 0, lays: [], takenUp: [] });
+    expect(state.förberedelse).toEqual({ klar: [false, false, false], actionsSinceKlar: [0, 0, 0], lays: [], takenUp: [] });
+    for (const id of [0, 1, 2]) {
+      expect(hasMove(förberedelseMoves(state, id), { type: 'klar' }), `player ${id}`).toBe(true);
+      expect(toPlayerView(state, id).isMyTurn, `player ${id}`).toBe(true);
+    }
   });
 
   it('starts at seat 0 when no human is at the table', () => {
@@ -815,9 +838,9 @@ describe('drawing after a lay on an opponent (Q-20)', () => {
   });
 });
 
-describe('Klar, and Klar lifted by a lay (Q-26)', () => {
+describe('Klar, and Klar lifted by a lay (Q-26, Q-30)', () => {
   /** Three players; 0 is the human. Each can lay a card on the next player's plats 0. */
-  const base = (klar: boolean[], turn: PlayerId) =>
+  const base = (klar: boolean[], turn: PlayerId = 0) =>
     prep({
       hands: [
         [c('7', 'hearts'), c('4')],
@@ -834,50 +857,76 @@ describe('Klar, and Klar lifted by a lay (Q-26)', () => {
       turn,
     });
 
-  it('keeps the turn while the player acts, and passes it on Klar', () => {
-    const swapped = act(base([false, false, false], 0), { type: 'byt', card: c('4'), plats: 1 }).state;
-    expect(swapped.turn).toBe(0);
-    const { state, events } = act(swapped, { type: 'klar' });
-    expect(events).toContainEqual({ type: 'sa-klar', player: 0, forced: false });
-    expect(state.förberedelse!.klar).toEqual([true, false, false]);
-    expect(state.turn).toBe(1);
-    expect(state.förberedelse!.actionsThisTurn).toBe(0);
+  it('lets every player who is not Klar act, whatever seat order or state.turn says (Q-30)', () => {
+    for (const turn of [0, 1, 2]) {
+      const state = base([false, false, false], turn);
+      // Bot 2, the human, then bot 1: an order seat order would never give.
+      let next = act(state, { type: 'byt', card: c('A', 'diamonds'), plats: 1 }, 2).state;
+      next = act(next, { type: 'byt', card: c('4'), plats: 1 }, 0).state;
+      next = act(next, { type: 'byt', card: c('5', 'hearts'), plats: 2 }, 1).state;
+      expect(platserCards(next, 0)[1], `turn ${turn}`).toEqual([c('4')]);
+      expect(platserCards(next, 1)[2], `turn ${turn}`).toEqual([c('5', 'hearts')]);
+      expect(platserCards(next, 2)[1], `turn ${turn}`).toEqual([c('A', 'diamonds')]);
+    }
   });
 
-  it('passes the turn to the next player in seat order who is not Klar', () => {
-    const state = act(base([false, true, false], 0), { type: 'klar' }).state;
-    expect(state.turn).toBe(2);
-    const wrapped = act(base([false, true, false], 2), { type: 'klar' }).state;
-    expect(wrapped.turn).toBe(0);
+  it('offers a player who is Klar no moves at all, Klar included, and rejects theirs (Q-30)', () => {
+    const state = base([false, true, false]);
+    expect(förberedelseMoves(state, 1)).toEqual([]);
+    expect(förberedelseMovesForView(toPlayerView(state, 1))).toEqual([]);
+    expectRejected(state, { type: 'klar' }, 1);
+    expectRejected(state, { type: 'byt', card: c('5', 'hearts'), plats: 2 }, 1);
+    expectRejected(state, { type: 'lägg-på', card: c('8', 'hearts'), player: 2, plats: 0 }, 1);
+    // Even when state.turn names them.
+    expectRejected(base([false, true, false], 1), { type: 'klar' }, 1);
+  });
+
+  it('rejects a move by a player who does not exist', () => {
+    expect(() => act(base([false, false, false]), { type: 'klar' }, 3)).toThrow();
+    expect(() => act(base([false, false, false]), { type: 'klar' }, -1)).toThrow();
+  });
+
+  it('marks only the player who presses it, and passes no turn (Q-30)', () => {
+    const swapped = act(base([false, false, false]), { type: 'byt', card: c('4'), plats: 1 }, 0).state;
+    const { state, events } = act(swapped, { type: 'klar' }, 0);
+    expect(events).toEqual([{ type: 'sa-klar', player: 0, forced: false }]);
+    expect(state.förberedelse!.klar).toEqual([true, false, false]);
+    expect(state.turn).toBe(swapped.turn);
+    expect(state.phase).toBe('förberedelserundan');
+    expect(förberedelseMoves(state, 0)).toEqual([]);
+    expect(förberedelseMoves(state, 1).length).toBeGreaterThan(0);
+    expect(förberedelseMoves(state, 2).length).toBeGreaterThan(0);
   });
 
   it('lifts nothing when the player laid on is not Klar', () => {
     // Player 1 lays on player 2, who has not said Klar yet.
-    const { state, events } = act(base([true, false, false], 1), {
-      type: 'lägg-på',
-      card: c('8', 'hearts'),
-      player: 2,
-      plats: 0,
-    });
+    const { state, events } = act(
+      base([true, false, false]),
+      { type: 'lägg-på', card: c('8', 'hearts'), player: 2, plats: 0 },
+      1,
+    );
     expect(events.some((e) => e.type === 'klar-hävt')).toBe(false);
     expect(state.förberedelse!.klar).toEqual([true, false, false]);
   });
 
-  it('lifts the Klar of a player who is laid on, who then gets a turn again with every move allowed', () => {
-    // Player 2 lays on player 0, who is Klar.
-    const laid = act(base([true, true, false], 2), { type: 'lägg-på', card: c('6', 'diamonds'), player: 0, plats: 0 });
+  it('lifts the Klar of a player who is laid on, who may act again at once with every move allowed', () => {
+    // Player 2, not Klar, lays on player 0, who is.
+    const laid = act(base([true, true, false]), { type: 'lägg-på', card: c('6', 'diamonds'), player: 0, plats: 0 }, 2);
     expect(laid.events).toContainEqual({ type: 'klar-hävt', player: 0, by: 2 });
     expect(laid.state.förberedelse!.klar).toEqual([false, true, false]);
+    expect(laid.state.phase).toBe('förberedelserundan');
 
-    // Player 2 says Klar: the turn goes to player 0, not to an end.
-    const back = act(laid.state, { type: 'klar' }).state;
-    expect(back.phase).toBe('förberedelserundan');
-    expect(back.turn).toBe(0);
-
-    // Player 0 may now do anything, laying on others included.
-    const moves = förberedelseMoves(back, 0);
+    // Player 0 may now do anything, laying on others included, while player 2 is still acting.
+    const moves = förberedelseMoves(laid.state, 0);
     expect(hasMove(moves, { type: 'lägg-på', card: c('7', 'hearts'), player: 1, plats: 0 })).toBe(true);
     expect(hasMove(moves, { type: 'ta-upp', card: c('6', 'diamonds'), plats: 0 })).toBe(true);
+    const back = act(laid.state, { type: 'ta-upp', card: c('6', 'diamonds'), plats: 0 }, 0).state;
+    expect(back.players[0].hand).toContainEqual(c('6', 'diamonds'));
+
+    // A lay by player 0 on player 1 lifts player 1's Klar in turn.
+    const answered = act(back, { type: 'lägg-på', card: c('7', 'hearts'), player: 1, plats: 0 }, 0);
+    expect(answered.events).toContainEqual({ type: 'klar-hävt', player: 1, by: 0 });
+    expect(answered.state.förberedelse!.klar).toEqual([false, false, false]);
   });
 
   it('is not lifted by moves among a player\'s own cards', () => {
@@ -888,37 +937,44 @@ describe('Klar, and Klar lifted by a lay (Q-26)', () => {
         [[c('7'), c('7', 'clubs')], [c('9', 'hearts')], [c('J', 'hearts')]],
       ],
       klar: [true, false],
-      turn: 1,
     });
-    let next = act(state, { type: 'lägg-på', card: c('7', 'hearts'), player: 1, plats: 0 }).state;
-    next = act(next, { type: 'ta-upp', card: c('7', 'hearts'), plats: 0 }).state;
-    next = act(next, { type: 'byt', card: c('5', 'hearts'), plats: 1 }).state;
+    let next = act(state, { type: 'lägg-på', card: c('7', 'hearts'), player: 1, plats: 0 }, 1).state;
+    next = act(next, { type: 'ta-upp', card: c('7', 'hearts'), plats: 0 }, 1).state;
+    next = act(next, { type: 'byt', card: c('5', 'hearts'), plats: 1 }, 1).state;
     expect(next.förberedelse!.klar).toEqual([true, false]);
   });
 
-  it('follows Q-15 and Q-26 round the table: human, bots, the human again, then play', () => {
-    let state = base([false, false, false], 0);
-    state = act(state, { type: 'klar' }).state; // the human
-    state = act(state, { type: 'lägg-på', card: c('8', 'hearts'), player: 2, plats: 0 }).state; // bot 1 on bot 2
-    state = act(state, { type: 'klar' }).state; // bot 1
-    expect(state.turn).toBe(2);
-    state = act(state, { type: 'lägg-på', card: c('6', 'diamonds'), player: 0, plats: 0 }).state; // bot 2 on the human
-    state = act(state, { type: 'klar' }).state; // bot 2
+  it('follows Q-26 and Q-30 with everyone acting at once: the human, the bots, the human again, then play', () => {
+    let state = base([false, false, false]);
+    state = act(state, { type: 'lägg-på', card: c('8', 'hearts'), player: 2, plats: 0 }, 1).state; // bot 1 on bot 2
+    state = act(state, { type: 'klar' }, 0).state; // the human, while both bots are still acting
+    state = act(state, { type: 'lägg-på', card: c('6', 'diamonds'), player: 0, plats: 0 }, 2).state; // bot 2 on the human
+    expect(state.förberedelse!.klar).toEqual([false, false, false]);
+    state = act(state, { type: 'klar' }, 1).state; // bot 1
+    state = act(state, { type: 'klar' }, 2).state; // bot 2
     expect(state.phase).toBe('förberedelserundan');
-    expect(state.turn).toBe(0);
-    state = act(state, { type: 'klar' }).state; // the human, again
-    expect(state.phase).toBe('play');
+    expect(state.förberedelse!.klar).toEqual([false, true, true]);
+    const { state: end, events } = act(state, { type: 'klar' }, 0); // the human, last
+    expect(end.phase).toBe('play');
+    expect(events[events.length - 1]).toEqual({ type: 'förberedelserundan-slut', starter: end.turn });
   });
 
-  it('ends when every player is Klar, and not before', () => {
-    const notYet = act(base([false, false, false], 1), { type: 'klar' }).state;
+  it('ends on whichever Klar makes everyone Klar, the human\'s or a bot\'s, and not before (Q-30)', () => {
+    const notYet = act(base([false, false, false]), { type: 'klar' }, 1).state;
     expect(notYet.phase).toBe('förberedelserundan');
 
-    const { state, events } = act(base([true, false, true], 1), { type: 'klar' });
-    expect(state.phase).toBe('play');
-    expect(state.förberedelse!.klar).toEqual([true, true, true]);
-    expect(events).toContainEqual({ type: 'förberedelserundan-slut', starter: state.turn });
-    expect(state.hasChansatThisTurn).toBe(false);
+    for (const last of [0, 1, 2]) {
+      const klar = [true, true, true];
+      klar[last] = false;
+      // state.turn names someone else: it decides nothing.
+      const { state, events } = act(base(klar, (last + 1) % 3), { type: 'klar' }, last);
+      expect(state.phase, `last ${last}`).toBe('play');
+      expect(state.förberedelse!.klar).toEqual([true, true, true]);
+      expect(events[0]).toEqual({ type: 'sa-klar', player: last, forced: false });
+      expect(events[events.length - 1]).toEqual({ type: 'förberedelserundan-slut', starter: state.turn });
+      expect(state.turn).toBe(startingPlayer(state.players));
+      expect(state.hasChansatThisTurn).toBe(false);
+    }
   });
 });
 
@@ -978,27 +1034,106 @@ describe('the caps that make the round end', () => {
       humans,
     });
 
-  it(`lets a bot make ${BOT_ACTIONS_PER_TURN - 1} actions in a turn and keep the turn`, () => {
+  it(`lets a bot make ${BOT_ACTIONS_PER_TURN - 1} actions since its Klar and act on`, () => {
     expect(BOT_ACTIONS_PER_TURN).toBe(20);
     const { state } = swapBackAndForth(restless([0]), BOT_ACTIONS_PER_TURN - 1);
-    expect(state.turn).toBe(1);
     expect(state.förberedelse!.klar).toEqual([false, false]);
-    expect(state.förberedelse!.actionsThisTurn).toBe(BOT_ACTIONS_PER_TURN - 1);
+    expect(state.förberedelse!.actionsSinceKlar).toEqual([0, BOT_ACTIONS_PER_TURN - 1]);
+    expect(förberedelseMoves(state, 1).length).toBeGreaterThan(0);
   });
 
-  it('presses Klar for a bot on its last allowed action, and the turn passes', () => {
+  it('presses Klar for a bot on its last allowed action since its Klar, and starts its count again', () => {
     const { state, events } = swapBackAndForth(restless([0]), BOT_ACTIONS_PER_TURN);
     expect(events).toContainEqual(expect.objectContaining({ type: 'bytte', player: 1 }));
     expect(events).toContainEqual({ type: 'sa-klar', player: 1, forced: true });
     expect(state.förberedelse!.klar).toEqual([false, true]);
-    expect(state.turn).toBe(0);
-    expect(state.förberedelse!.actionsThisTurn).toBe(0);
+    expect(state.förberedelse!.actionsSinceKlar).toEqual([0, 0]);
+    expect(state.phase).toBe('förberedelserundan');
   });
 
   it('never limits the human (Q-15)', () => {
     const { state } = swapBackAndForth(restless([1]), BOT_ACTIONS_PER_TURN * 3);
-    expect(state.turn).toBe(1);
     expect(state.förberedelse!.klar).toEqual([false, false]);
+    expect(förberedelseMoves(state, 1).length).toBeGreaterThan(0);
+  });
+
+  /**
+   * Three players, each able to swap the same two cards on plats 1 back and
+   * forth: the human 5 and K, bot 1 4♥ and K♥, bot 2 4♦ and K♦. The human also
+   * holds a 7 that fits bot 1's plats 0.
+   */
+  const threeRestless = () =>
+    prep({
+      hands: [[c('5'), c('7', 'clubs')], [c('4', 'hearts'), c('6', 'hearts')], [c('4', 'diamonds')]],
+      platser: [
+        [[c('8')], [c('K')], [c('3')]],
+        [[c('7', 'hearts')], [c('K', 'hearts')], [c('J', 'hearts')]],
+        [[c('7', 'diamonds')], [c('K', 'diamonds')], [c('J', 'diamonds')]],
+      ],
+    });
+  const pairs: Record<PlayerId, [Card, Card]> = {
+    0: [c('5'), c('K')],
+    1: [c('4', 'hearts'), c('K', 'hearts')],
+    2: [c('4', 'diamonds'), c('K', 'diamonds')],
+  };
+  /** One swap on plats 1 by `player`: out with whichever of their pair is in the hand. */
+  function swapOnce(state: GameState, player: PlayerId) {
+    const [a, b] = pairs[player];
+    const card = state.players[player].hand.some((h) => h.rank === a.rank && h.suit === a.suit) ? a : b;
+    return act(state, { type: 'byt', card, plats: 1 }, player);
+  }
+
+  it("counts each player's actions on their own: nobody's moves use up a bot's allowance (Q-30)", () => {
+    let state = threeRestless();
+    for (let i = 0; i < BOT_ACTIONS_PER_TURN - 1; i++) {
+      for (const player of [1, 0, 2, 0]) {
+        const { state: next, events } = swapOnce(state, player);
+        expect(events.some((e) => e.type === 'sa-klar'), `step ${i}, player ${player}`).toBe(false);
+        state = next;
+      }
+    }
+    expect(state.förberedelse!.klar).toEqual([false, false, false]);
+    expect(state.förberedelse!.actionsSinceKlar.slice(1)).toEqual([BOT_ACTIONS_PER_TURN - 1, BOT_ACTIONS_PER_TURN - 1]);
+
+    // Bot 2's next action is its last: the engine presses Klar for bot 2 only.
+    const two = swapOnce(state, 2);
+    expect(two.events).toContainEqual({ type: 'sa-klar', player: 2, forced: true });
+    expect(two.events.some((e) => e.type === 'sa-klar' && e.player !== 2)).toBe(false);
+    expect(two.state.förberedelse!.klar).toEqual([false, false, true]);
+    expect(two.state.förberedelse!.actionsSinceKlar[1]).toBe(BOT_ACTIONS_PER_TURN - 1);
+
+    const one = swapOnce(two.state, 1);
+    expect(one.events).toContainEqual({ type: 'sa-klar', player: 1, forced: true });
+    expect(one.state.förberedelse!.klar).toEqual([false, true, true]);
+    expect(one.state.phase).toBe('förberedelserundan');
+  });
+
+  it("starts a bot's count again at its own Klar, and a lifted Klar gives it a full allowance", () => {
+    let state = threeRestless();
+    for (let i = 0; i < 10; i++) state = swapOnce(state, 1).state;
+    expect(state.förberedelse!.actionsSinceKlar[1]).toBe(10);
+    state = act(state, { type: 'klar' }, 1).state;
+    expect(state.förberedelse!.actionsSinceKlar[1]).toBe(0);
+
+    // The human lays on bot 1: its Klar is lifted, its count still 0.
+    const lifted = act(state, { type: 'lägg-på', card: c('7', 'clubs'), player: 1, plats: 0 }, 0);
+    expect(lifted.events).toContainEqual({ type: 'klar-hävt', player: 1, by: 0 });
+    state = lifted.state;
+    expect(state.förberedelse!.actionsSinceKlar[1]).toBe(0);
+
+    for (let i = 0; i < BOT_ACTIONS_PER_TURN - 1; i++) {
+      const { state: next, events } = swapOnce(state, 1);
+      expect(events.some((e) => e.type === 'sa-klar'), `action ${i + 1}`).toBe(false);
+      state = next;
+    }
+    expect(swapOnce(state, 1).events).toContainEqual({ type: 'sa-klar', player: 1, forced: true });
+  });
+
+  it("leaves a bot's count alone when someone lays on it while it is not Klar", () => {
+    let state = threeRestless();
+    for (let i = 0; i < 10; i++) state = swapOnce(state, 1).state;
+    state = act(state, { type: 'lägg-på', card: c('7', 'clubs'), player: 1, plats: 0 }, 0).state;
+    expect(state.förberedelse!.actionsSinceKlar[1]).toBe(10);
   });
 
   /** Bot 1 on its last allowed action; `platser` are its own. */
@@ -1010,7 +1145,7 @@ describe('the caps that make the round end', () => {
       klar: o.klar,
       humans: o.humans ?? [0],
       turn: 1,
-      actionsThisTurn: BOT_ACTIONS_PER_TURN - 1,
+      actionsSinceKlar: [0, BOT_ACTIONS_PER_TURN - 1],
     });
 
   it('fills an emptied plats with the first hand card before it presses Klar for a bot (Q-31)', () => {
@@ -1031,7 +1166,6 @@ describe('the caps that make the round end', () => {
     expect(state.dragstapeln).toEqual([c('Q', 'clubs')]);
     expect(state.förberedelse!.lays).toEqual([]);
     expect(state.förberedelse!.klar).toEqual([false, true]);
-    expect(state.turn).toBe(0);
   });
 
   it('fills every empty plats, lowest plats first, each with the hand\'s first card at that moment (Q-31)', () => {
@@ -1072,11 +1206,10 @@ describe('the caps that make the round end', () => {
     const { state, events } = act(before, { type: 'ta-upp', card: c('K', 'hearts'), plats: 1 });
     expect(events).toEqual([{ type: 'tog-upp', player: 1, plats: 1, card: c('K', 'hearts') }]);
     expect(platserCards(state, 1)[1]).toEqual([]);
-    expect(state.turn).toBe(1);
     expect(state.förberedelse!.klar).toEqual([false, false]);
   });
 
-  it('ends every round, however restless the bots are, and breaks no rule on the way', () => {
+  it('ends every round, however restless the bots are and however their actions interleave, and breaks no rule on the way', () => {
     // Steps that leave some plats empty, so the run is known to exercise Q-31.
     let emptied = 0;
     for (let seed = 1; seed <= 200; seed++) {
@@ -1091,7 +1224,7 @@ describe('the caps that make the round end', () => {
       while (state.phase === 'förberedelserundan') {
         expect(steps, `seed ${seed} did not end within ${bound} moves`).toBeLessThan(bound);
         const before = structuredClone(state);
-        const next = act(state, restlessMove(state, rng, seed % 2 === 0 ? 1_000_000 : 8)).state;
+        const next = restlessStep(state, rng, seed % 2 === 0 ? 1_000_000 : 8).state;
         expect(state, 'the input state was mutated').toEqual(before);
         expectWellFormed(next, dealt);
         expect(next.förberedelse!.lays.length).toBeLessThanOrEqual(layCap(dealt));
@@ -1299,7 +1432,7 @@ describe('what a PlayerView shows of förberedelserundan', () => {
       takenUp: [{ player: 1, plats: 0, card: c('Q', 'hearts') }],
     });
 
-  it('shows the phase, whose turn it is, every plats with every card, Klar, lays and cards taken up', () => {
+  it('shows the phase, who may act, every plats with every card, Klar, lays and cards taken up', () => {
     const view = toPlayerView(state(), 0);
     expect(view.phase).toBe('förberedelserundan');
     expect(view.isMyTurn).toBe(false);
@@ -1321,6 +1454,29 @@ describe('what a PlayerView shows of förberedelserundan', () => {
       laysLeft: layCap(state()) - 1,
     });
     expect(toPlayerView(state(), 1).isMyTurn).toBe(true);
+  });
+
+  it('sets isMyTurn for every player who is not Klar, whatever state.turn says, and for nobody who is (Q-30)', () => {
+    const three = (turn: PlayerId) =>
+      prep({
+        hands: [[c('4')], [c('5', 'hearts')], [c('6', 'diamonds')]],
+        platser: [
+          [[c('8')], [c('K')], [c('3')]],
+          [[c('7', 'hearts')], [c('9', 'hearts')], [c('J', 'hearts')]],
+          [[c('7', 'diamonds')], [c('9', 'diamonds')], [c('J', 'diamonds')]],
+        ],
+        klar: [false, true, false],
+        turn,
+      });
+    for (const turn of [0, 1, 2]) {
+      expect([0, 1, 2].map((id) => toPlayerView(three(turn), id).isMyTurn), `turn ${turn}`).toEqual([true, false, true]);
+    }
+
+    // Once play starts, isMyTurn follows the turn again.
+    const after = act(three(0), { type: 'klar' }, 0).state;
+    const ended = act(after, { type: 'klar' }, 2).state;
+    expect(ended.phase).toBe('play');
+    expect([0, 1, 2].map((id) => toPlayerView(ended, id).isMyTurn)).toEqual([0, 1, 2].map((id) => id === ended.turn));
   });
 
   it('keeps the record of cards taken up once play has started (F-8)', () => {
@@ -1373,22 +1529,30 @@ describe('what a PlayerView shows of förberedelserundan', () => {
             }
           }
         }
-        state = act(state, restlessMove(state, rng, 6)).state;
+        state = restlessStep(state, rng, 6).state;
       }
     }
   });
 
-  it('offers the same moves from the view as from the state, whoever is looking', () => {
+  it('offers the same moves from the view as from the state, whoever is looking, Klar or not', () => {
+    let klarSeen = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const rng = seededRng(seed);
       let state = createGame({ playerNames: names(3), seed, humanIndex: -1, förberedelserundan: true });
       expect(state.phase).toBe('förberedelserundan');
       for (let step = 0; step < 30 && state.phase === 'förberedelserundan'; step++) {
-        const view = toPlayerView(state, state.turn);
-        expect(sortedJson(förberedelseMovesForView(view))).toEqual(sortedJson(förberedelseMoves(state, state.turn)));
-        state = act(state, restlessMove(state, rng, 10)).state;
+        for (const player of state.players) {
+          const view = toPlayerView(state, player.id);
+          expect(sortedJson(förberedelseMovesForView(view))).toEqual(sortedJson(förberedelseMoves(state, player.id)));
+          if (state.förberedelse!.klar[player.id]) {
+            expect(förberedelseMoves(state, player.id)).toEqual([]);
+            klarSeen++;
+          }
+        }
+        state = restlessStep(state, rng, 10).state;
       }
     }
+    expect(klarSeen, 'no player was ever Klar during the run').toBeGreaterThan(0);
   });
 });
 
@@ -1401,7 +1565,7 @@ describe('thirty full games with förberedelserundan', () => {
       let state = createGame({ playerNames: names(players), seed, humanIndex: -1, förberedelserundan: true });
       expect(state.phase).toBe('förberedelserundan');
 
-      while (state.phase === 'förberedelserundan') state = act(state, restlessMove(state, rng, 6)).state;
+      while (state.phase === 'förberedelserundan') state = restlessStep(state, rng, 6).state;
       expect(cardCount(state)).toBe(52);
 
       for (let move = 0; move < 5000 && !gameIsOver(state); move++) {
