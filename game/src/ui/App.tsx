@@ -8,9 +8,8 @@ import { ForberedelseTable } from './ForberedelseTable';
 import { GameTable } from './GameTable';
 import { StartScreen } from './StartScreen';
 import { newGame } from './newGame';
+import { Screen, tableShowing } from './screen';
 import { useGame } from './useGame';
-
-type Screen = 'start' | 'playing';
 
 export function App() {
   const [settings, setSettings] = useState(() => (typeof window === 'undefined' ? DEFAULT_SETTINGS : loadSettings()));
@@ -34,6 +33,8 @@ export function App() {
     settings.level,
     settings.skipAnimations,
     saved?.state ?? newGame(names, seed),
+    // B-020: the game behind the start screen stays still and unsaved.
+    tableShowing(screen),
   );
 
   const startNew = useCallback(() => {
