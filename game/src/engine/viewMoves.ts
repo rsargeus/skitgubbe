@@ -70,5 +70,5 @@ export function förberedelseMovesForView(view: PlayerView): FörberedelseMove[]
     { id: view.me, öppna: view.platser.map((p) => p.öppna) },
     ...view.opponents.map((o) => ({ id: o.id, öppna: o.platser.map((p) => p.öppna) })),
   ];
-  return movesFrom(view.me, view.hand, platser, view.förberedelse.laysLeft);
+  return movesFrom(view.me, view.hand, platser, view.förberedelse.laysLeft, view.dragstapelnCount);
 }

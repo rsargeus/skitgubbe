@@ -71,17 +71,30 @@ export function layCap(state: GameState): number {
 
 /**
  * The moves a player may make, from what they can see: their own hand, every
- * plats at the table, and how many lays on others are left. Shared by the
- * state and the PlayerView, so both offer exactly the same moves.
+ * plats at the table, how many lays on others are left, and how many cards
+ * dragstapeln holds. Shared by the state and the PlayerView, so both offer
+ * exactly the same moves.
+ *
+ * Q-31: a plats may be emptied, its last card taken up, and an empty plats of
+ * your own takes any hand card. Klar is not allowed while a plats of yours is
+ * empty. An engine guarantee keeps that always reachable: a lay onto a plats
+ * that is not empty is refused if, after the draw, it would leave the player
+ * with fewer hand cards than empty platser.
  */
 export function movesFrom(
   me: PlayerId,
   hand: Card[],
   platser: { id: PlayerId; öppna: Card[][] }[],
   laysLeft: number,
+  dragstapelnCount: number,
 ): FörberedelseMove[] {
   const moves: FörberedelseMove[] = [];
   const own = platser.find((p) => p.id === me)?.öppna ?? [];
+  const empty = own.filter((cards) => cards.length === 0).length;
+
+  // The hand after laying one card on a plats that is not empty, and drawing up to 3.
+  const left = hand.length - 1;
+  const canLayAway = left + Math.min(Math.max(0, HAND_SIZE - left), dragstapelnCount) >= empty;
 
   own.forEach((cards, plats) => {
     if (cards.length !== 1) return;
@@ -90,16 +103,18 @@ export function movesFrom(
 
   own.forEach((cards, plats) => {
     for (const card of hand) {
-      if (cards.length > 0 && card.rank === cards[0].rank) moves.push({ type: 'lägg-på', card, player: me, plats });
+      if (cards.length === 0 || (canLayAway && card.rank === cards[0].rank)) {
+        moves.push({ type: 'lägg-på', card, player: me, plats });
+      }
     }
   });
 
   own.forEach((cards, plats) => {
-    // Only extras, and only the one on top (Q-16, and the rules text).
-    if (cards.length > 1) moves.push({ type: 'ta-upp', card: cards[cards.length - 1], plats });
+    // Only the card on top, the last one too (Q-31).
+    if (cards.length > 0) moves.push({ type: 'ta-upp', card: cards[cards.length - 1], plats });
   });
 
-  if (laysLeft > 0) {
+  if (laysLeft > 0 && canLayAway) {
     for (const other of platser) {
       if (other.id === me) continue;
       other.öppna.forEach((cards, plats) => {
@@ -112,7 +127,7 @@ export function movesFrom(
     }
   }
 
-  moves.push({ type: 'klar' });
+  if (empty === 0) moves.push({ type: 'klar' });
   return moves;
 }
 
@@ -129,7 +144,7 @@ export function förberedelseMoves(state: GameState, id: PlayerId): Förberedels
   if (!inRound(state)) return [];
   const me = playerById(state, id);
   const platser = state.players.map((p) => ({ id: p.id, öppna: platserOf(p).map((plats) => plats.öppna) }));
-  return movesFrom(me.id, me.hand, platser, laysLeft(state));
+  return movesFrom(me.id, me.hand, platser, laysLeft(state), state.dragstapeln.length);
 }
 
 const sameCard = (a: Card, b: Card) => a.rank === b.rank && a.suit === b.suit;
@@ -257,9 +272,31 @@ export function applyFörberedelseMove(state: GameState, move: FörberedelseMove
   }
 
   round.actionsThisTurn++;
-  if (player.isBot && round.actionsThisTurn >= BOT_ACTIONS_PER_TURN) sayKlar(next, player, true, events);
+  if (player.isBot && round.actionsThisTurn >= BOT_ACTIONS_PER_TURN) {
+    fillEmptyPlatser(next, player, events);
+    sayKlar(next, player, true, events);
+  }
 
   return { state: next, events };
+}
+
+/**
+ * Before the engine presses Klar for a bot (Q-31): put the first hand card on
+ * each empty plats, lowest plats first, as a lay on its own plats that draws
+ * up to 3 (Q-29). The hand always suffices: a player never holds fewer hand
+ * cards than they have empty platser.
+ */
+function fillEmptyPlatser(state: GameState, player: Player, events: FörberedelseEvent[]): void {
+  for (let plats = 0; plats < öppnaOf(player).length; plats++) {
+    const öppna = öppnaOf(player);
+    if (öppna[plats].length > 0) continue;
+    const card = player.hand.shift();
+    if (!card) throw new Error('No hand card to fill an empty plats with');
+    öppna[plats].push(card);
+    setÖppnaFromPlatser(player, öppna);
+    const drew = drawUpTo3(state, player);
+    events.push({ type: 'lade-på', player: player.id, to: player.id, plats, card, drew });
+  }
 }
 
 /** Klar: pass the turn to the next player in seat order who is not Klar, or end the round. */

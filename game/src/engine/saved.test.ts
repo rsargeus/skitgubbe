@@ -84,6 +84,18 @@ describe('restoring a saved game', () => {
     expect(applyFörberedelseMove(restored!, { type: 'klar' }).state.turn).toBe(2);
   });
 
+  it('resumes a game saved during förberedelserundan with an empty plats (Q-31)', () => {
+    let state = createGame({ playerNames: ['Du', 'Bot 1'], seed: 9, förberedelserundan: true });
+    const card = state.players[0].öppnaBordskort[1];
+    state = applyFörberedelseMove(state, { type: 'ta-upp', card, plats: 1 }).state;
+    expect(state.players[0].platsOfÖppna).toEqual([0, 2]);
+
+    const restored = restoreGame(JSON.parse(JSON.stringify(state)));
+    expect(restored).toEqual(state);
+    const filled = applyFörberedelseMove(restored!, { type: 'lägg-på', card: restored!.players[0].hand[0], player: 0, plats: 1 }).state;
+    expect(filled.players[0].platsOfÖppna).toEqual([0, 1, 2]);
+  });
+
   it('resumes a game saved in play after förberedelserundan', () => {
     let state = createGame({ playerNames: ['Du', 'Bot 1'], seed: 10, förberedelserundan: true });
     state = applyFörberedelseMove(state, { type: 'klar' }).state;

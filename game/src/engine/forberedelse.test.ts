@@ -126,12 +126,14 @@ function everyoneKlar(state: GameState): GameState {
 /**
  * A bot that wants to act: it picks a random move other than Klar whenever
  * there is one, preferring lays on others, and presses Klar only one time in
- * `klarOneIn`. It sees only its PlayerView.
+ * `klarOneIn`, and only when Klar is offered (Q-31: not with an empty plats).
+ * It sees only its PlayerView.
  */
 function restlessMove(state: GameState, rng: Rng, klarOneIn: number): FörberedelseMove {
   const moves = förberedelseMovesForView(toPlayerView(state, state.turn));
   const others = moves.filter((m) => m.type !== 'klar');
-  if (others.length === 0 || Math.floor(rng() * klarOneIn) === 0) return { type: 'klar' };
+  const canKlar = moves.some((m) => m.type === 'klar');
+  if (canKlar && (others.length === 0 || Math.floor(rng() * klarOneIn) === 0)) return { type: 'klar' };
   const lays = others.filter((m) => m.type === 'lägg-på' && m.player !== state.turn);
   const pool = lays.length > 0 && rng() < 0.5 ? lays : others;
   return pool[Math.floor(rng() * pool.length)];
@@ -149,8 +151,15 @@ function expectWellFormed(state: GameState, dealt: GameState) {
     const platser = platserOf(player);
     expect(platser).toHaveLength(3);
     expect(platser.flatMap((p) => p.öppna)).toEqual(player.öppnaBordskort);
+    const empty = platser.filter((plats) => plats.öppna.length === 0).length;
+    // Q-31: a plats may be empty, but never while its owner is Klar, nor once play starts.
+    if (state.phase === 'play' || state.förberedelse!.klar[player.id]) {
+      expect(empty, 'an empty plats while Klar or in play').toBe(0);
+    }
+    // The engine's guarantee: the player can always fill their empty platser from the hand.
+    expect(player.hand.length, 'fewer hand cards than empty platser').toBeGreaterThanOrEqual(empty);
     for (const plats of platser) {
-      expect(plats.öppna.length, 'a plats was emptied').toBeGreaterThanOrEqual(1);
+      if (plats.öppna.length === 0) continue;
       expect(new Set(plats.öppna.map((card) => card.rank)).size, 'two ranks on one plats').toBe(1);
     }
 
@@ -437,7 +446,7 @@ describe('drawing after a lay on your own plats (Q-29)', () => {
   });
 });
 
-describe('taking extras up from your own plats (Q-16, Q-17)', () => {
+describe('taking cards up from your own plats (Q-17, Q-31)', () => {
   const base = () =>
     prep({
       hands: [[c('4'), c('5'), c('6')], [c('5', 'hearts')]],
@@ -463,20 +472,24 @@ describe('taking extras up from your own plats (Q-16, Q-17)', () => {
 
   it('takes only the top card of a plats, never one from beneath it', () => {
     const moves = förberedelseMoves(base(), 0).filter((m) => m.type === 'ta-upp');
-    expect(moves).toEqual([{ type: 'ta-upp', card: c('8', 'clubs'), plats: 0 }]);
+    expect(moves).toEqual([
+      { type: 'ta-upp', card: c('8', 'clubs'), plats: 0 },
+      { type: 'ta-upp', card: c('K'), plats: 1 },
+      { type: 'ta-upp', card: c('3'), plats: 2 },
+    ]);
     expectRejected(base(), { type: 'ta-upp', card: c('8', 'hearts'), plats: 0 });
     expectRejected(base(), { type: 'ta-upp', card: c('8'), plats: 0 });
   });
 
-  it('never takes the last card of a plats', () => {
-    expectRejected(base(), { type: 'ta-upp', card: c('K'), plats: 1 });
-    const after = act(act(base(), { type: 'ta-upp', card: c('8', 'clubs'), plats: 0 }).state, {
-      type: 'ta-upp',
-      card: c('8', 'hearts'),
-      plats: 0,
-    }).state;
-    expect(förberedelseMoves(after, 0).some((m) => m.type === 'ta-upp')).toBe(false);
-    expectRejected(after, { type: 'ta-upp', card: c('8'), plats: 0 });
+  it('takes the last card of a plats too, leaving it empty over its dolt bordskort (Q-31)', () => {
+    let state = base();
+    for (const card of [c('8', 'clubs'), c('8', 'hearts'), c('8')]) {
+      state = act(state, { type: 'ta-upp', card, plats: 0 }).state;
+    }
+    expect(state.players[0].hand).toEqual([c('4'), c('5'), c('6'), c('8', 'clubs'), c('8', 'hearts'), c('8')]);
+    expect(platserOf(state.players[0])[0]).toEqual({ öppna: [], dolt: c('9', 'hearts') });
+    expect(förberedelseMoves(state, 0).some((m) => m.type === 'ta-upp' && m.plats === 0)).toBe(false);
+    expectRejected(state, { type: 'ta-upp', card: c('8'), plats: 0 });
   });
 
   it('is rejected for a card that is not on that plats', () => {
@@ -488,6 +501,208 @@ describe('taking extras up from your own plats (Q-16, Q-17)', () => {
     const { state } = act(base(), { type: 'ta-upp', card: c('8', 'clubs'), plats: 0 });
     expect(state.seddaKort).toEqual([c('8', 'clubs')]);
     expect(state.förberedelse!.takenUp).toEqual([{ player: 0, plats: 0, card: c('8', 'clubs') }]);
+  });
+});
+
+describe('an empty plats (Q-31)', () => {
+  /** Player 0 is the human; plats 1 of theirs is empty. Player 1 is a bot. */
+  const withEmpty = (o: { hand?: Card[]; dragstapeln?: Card[]; lays?: Lay[] } = {}) =>
+    prep({
+      hands: [o.hand ?? [c('4'), c('2'), c('10'), c('K', 'clubs')], [c('5', 'hearts')]],
+      platser: [
+        [[c('K')], [], [c('3')]],
+        [[c('7', 'diamonds')], [c('4', 'diamonds')], [c('J', 'diamonds')]],
+      ],
+      dragstapeln: o.dragstapeln ?? [],
+      lays: o.lays,
+    });
+
+  it('keeps the bookkeeping of the öppna bordskort when a plats is emptied, and shows the dolt beneath', () => {
+    const before = prep({
+      hands: [[c('4')], [c('5', 'hearts')]],
+      platser: [
+        [[c('K')], [c('8')], [c('3')]],
+        [[c('7', 'diamonds')], [c('9', 'diamonds')], [c('J', 'diamonds')]],
+      ],
+    });
+    const { state, events } = act(before, { type: 'ta-upp', card: c('8'), plats: 1 });
+    const player = state.players[0];
+    expect(player.hand).toEqual([c('4'), c('8')]);
+    expect(player.öppnaBordskort).toEqual([c('K'), c('3')]);
+    expect(player.platsOfÖppna).toEqual([0, 2]);
+    expect(player.doldaBordskort).toEqual(before.players[0].doldaBordskort);
+    expect(platserOf(player)[1]).toEqual({ öppna: [], dolt: c('J', 'hearts') });
+    expect(toPlayerView(state, 0).platser[1]).toEqual({ öppna: [], harDoltBordskort: true });
+    expect(toPlayerView(state, 1).opponents[0].platser[1]).toEqual({ öppna: [], harDoltBordskort: true });
+    expect(state.seddaKort).toEqual([c('8')]);
+    expect(state.förberedelse!.takenUp).toEqual([{ player: 0, plats: 1, card: c('8') }]);
+    expect(events).toContainEqual({ type: 'tog-upp', player: 0, plats: 1, card: c('8') });
+    expect(state.turn).toBe(0);
+  });
+
+  it('may leave every plats empty', () => {
+    let state = prep({
+      hands: [[c('4')], [c('5', 'hearts')]],
+      platser: [
+        [[c('K')], [c('8')], [c('3')]],
+        [[c('7', 'diamonds')], [c('9', 'diamonds')], [c('J', 'diamonds')]],
+      ],
+    });
+    for (const [card, plats] of [[c('K'), 0], [c('8'), 1], [c('3'), 2]] as [Card, number][]) {
+      state = act(state, { type: 'ta-upp', card, plats }).state;
+    }
+    expect(platserCards(state, 0)).toEqual([[], [], []]);
+    expect(state.players[0].öppnaBordskort).toEqual([]);
+    expect(state.players[0].platsOfÖppna).toEqual([]);
+    expect(state.players[0].hand).toEqual([c('4'), c('K'), c('8'), c('3')]);
+  });
+
+  it('takes any hand card of any rank, offered for every hand card', () => {
+    const own = förberedelseMoves(withEmpty(), 0).filter((m) => m.type === 'lägg-på' && m.player === 0 && m.plats === 1);
+    expect(sortedJson(own)).toEqual(
+      sortedJson([c('4'), c('2'), c('10'), c('K', 'clubs')].map((card) => ({ type: 'lägg-på', card, player: 0, plats: 1 }))),
+    );
+    for (const card of [c('4'), c('2'), c('10'), c('K', 'clubs')]) {
+      const { state } = act(withEmpty(), { type: 'lägg-på', card, player: 0, plats: 1 });
+      expect(platserCards(state, 0)).toEqual([[c('K')], [card], [c('3')]]);
+      expect(state.players[0].platsOfÖppna).toEqual([0, 1, 2]);
+      expect(state.players[0].hand).not.toContainEqual(card);
+    }
+  });
+
+  it('counts a card put on it as a lay on your own plats: it draws up to 3, and is not recorded (Q-29)', () => {
+    const state = withEmpty({ hand: [c('4'), c('2')], dragstapeln: [c('Q', 'clubs'), c('A', 'clubs')] });
+    const { state: next, events } = act(state, { type: 'lägg-på', card: c('4'), player: 0, plats: 1 });
+    expect(next.players[0].hand).toEqual([c('2'), c('A', 'clubs'), c('Q', 'clubs')]);
+    expect(next.dragstapeln).toEqual([]);
+    expect(events).toContainEqual({ type: 'lade-på', player: 0, to: 0, plats: 1, card: c('4'), drew: 2 });
+    expect(next.förberedelse!.lays).toEqual([]);
+    expect(next.seddaKort).toEqual([]);
+    expect(next.turn).toBe(0);
+  });
+
+  it('can be filled at the cap of lays on others', () => {
+    const atCap = withEmpty({
+      lays: Array.from({ length: 8 }, () => ({ from: 1, to: 0, plats: 0, card: c('K', 'diamonds') })),
+    });
+    const next = act(atCap, { type: 'lägg-på', card: c('4'), player: 0, plats: 1 }).state;
+    expect(platserCards(next, 0)[1]).toEqual([c('4')]);
+  });
+
+  it('has no card to swap or take up', () => {
+    const onIt = förberedelseMoves(withEmpty(), 0).filter((m) => (m.type === 'byt' || m.type === 'ta-upp') && m.plats === 1);
+    expect(onIt).toEqual([]);
+    expectRejected(withEmpty(), { type: 'byt', card: c('4'), plats: 1 });
+    expectRejected(withEmpty(), { type: 'ta-upp', card: c('4'), plats: 1 });
+  });
+
+  it('takes no lay from an opponent, whatever the rank', () => {
+    const state = prep({
+      hands: [[c('4')], [c('3', 'hearts'), c('8', 'hearts'), c('2', 'hearts')]],
+      platser: [
+        [[c('K')], [], [c('3')]],
+        [[c('7', 'diamonds')], [c('4', 'diamonds')], [c('J', 'diamonds')]],
+      ],
+      turn: 1,
+    });
+    const onEmpty = (m: FörberedelseMove) => m.type === 'lägg-på' && m.player === 0 && m.plats === 1;
+    expect(förberedelseMoves(state, 1).some(onEmpty)).toBe(false);
+    expect(förberedelseMovesForView(toPlayerView(state, 1)).some(onEmpty)).toBe(false);
+    for (const card of [c('3', 'hearts'), c('8', 'hearts'), c('2', 'hearts')]) {
+      expectRejected(state, { type: 'lägg-på', card, player: 0, plats: 1 });
+    }
+    // The plats beside it still takes a matching card.
+    expect(hasMove(förberedelseMoves(state, 1), { type: 'lägg-på', card: c('3', 'hearts'), player: 0, plats: 2 })).toBe(true);
+  });
+
+  it('stops the human from saying Klar until it is filled', () => {
+    const state = withEmpty();
+    expect(hasMove(förberedelseMoves(state, 0), { type: 'klar' })).toBe(false);
+    expect(hasMove(förberedelseMovesForView(toPlayerView(state, 0)), { type: 'klar' })).toBe(false);
+    expectRejected(state, { type: 'klar' });
+
+    const filled = act(state, { type: 'lägg-på', card: c('K', 'clubs'), player: 0, plats: 1 }).state;
+    expect(hasMove(förberedelseMoves(filled, 0), { type: 'klar' })).toBe(true);
+    expect(act(filled, { type: 'klar' }).state.förberedelse!.klar).toEqual([true, false]);
+  });
+
+  it('stops a bot from saying Klar until it is filled', () => {
+    const state = prep({
+      hands: [[c('4')], [c('5', 'hearts'), c('6', 'hearts')]],
+      platser: [
+        [[c('K')], [c('8')], [c('3')]],
+        [[c('7', 'diamonds')], [], [c('J', 'diamonds')]],
+      ],
+      turn: 1,
+    });
+    expect(hasMove(förberedelseMoves(state, 1), { type: 'klar' })).toBe(false);
+    expect(hasMove(förberedelseMovesForView(toPlayerView(state, 1)), { type: 'klar' })).toBe(false);
+    expectRejected(state, { type: 'klar' });
+  });
+
+  it('cannot reach play: the last player to say Klar must fill it first', () => {
+    const state = prep({
+      hands: [[c('4'), c('5')], [c('5', 'hearts')]],
+      platser: [
+        [[c('K')], [], [c('3')]],
+        [[c('7', 'diamonds')], [c('9', 'diamonds')], [c('J', 'diamonds')]],
+      ],
+      klar: [false, true],
+    });
+    expectRejected(state, { type: 'klar' });
+    const filled = act(state, { type: 'lägg-på', card: c('5'), player: 0, plats: 1 }).state;
+    const { state: after } = act(filled, { type: 'klar' });
+    expect(after.phase).toBe('play');
+    expect(platserOf(after.players[0]).map((p) => p.öppna)).toEqual([[c('K')], [c('5')], [c('3')]]);
+  });
+});
+
+describe('never fewer hand cards than empty platser (Q-31, engine guarantee)', () => {
+  /** Player 0, the human, has plats 1 empty unless `own` says otherwise; the opponent's plats 0 is a 7. */
+  const short = (hand: Card[], dragstapeln: Card[], own: Card[][] = [[c('7', 'diamonds')], [], [c('3')]]) =>
+    prep({
+      hands: [hand, [c('5', 'hearts')]],
+      platser: [own, [[c('7', 'hearts')], [c('9', 'hearts')], [c('J', 'hearts')]]],
+      dragstapeln,
+    });
+
+  /** Neither offered from the state or the view, nor accepted. */
+  function expectRefused(state: GameState, move: FörberedelseMove) {
+    expectRejected(state, move);
+    expect(hasMove(förberedelseMovesForView(toPlayerView(state, state.turn)), move)).toBe(false);
+  }
+
+  it('refuses a lay on an opponent that would leave fewer hand cards than empty platser', () => {
+    expectRefused(short([c('7')], []), { type: 'lägg-på', card: c('7'), player: 1, plats: 0 });
+  });
+
+  it('allows that lay when the draw afterwards makes up for it', () => {
+    const state = short([c('7')], [c('Q', 'clubs')]);
+    const move: FörberedelseMove = { type: 'lägg-på', card: c('7'), player: 1, plats: 0 };
+    expect(hasMove(förberedelseMovesForView(toPlayerView(state, 0)), move)).toBe(true);
+    expect(act(state, move).state.players[0].hand).toEqual([c('Q', 'clubs')]);
+  });
+
+  it('allows a lay that leaves exactly as many hand cards as empty platser', () => {
+    const next = act(short([c('7'), c('4')], []), { type: 'lägg-på', card: c('7'), player: 1, plats: 0 }).state;
+    expect(next.players[0].hand).toEqual([c('4')]);
+  });
+
+  it('refuses a lay on your own plats that is not empty, on the same terms', () => {
+    expectRefused(short([c('7')], []), { type: 'lägg-på', card: c('7'), player: 0, plats: 0 });
+    expectRefused(short([c('7'), c('4')], [], [[c('7', 'diamonds')], [], []]), {
+      type: 'lägg-på',
+      card: c('7'),
+      player: 0,
+      plats: 0,
+    });
+  });
+
+  it('always allows a card onto an empty plats', () => {
+    const next = act(short([c('7')], []), { type: 'lägg-på', card: c('7'), player: 0, plats: 1 }).state;
+    expect(platserCards(next, 0)).toEqual([[c('7', 'diamonds')], [c('7')], [c('3')]]);
+    expect(next.players[0].hand).toEqual([]);
+    expect(hasMove(förberedelseMoves(next, 0), { type: 'klar' })).toBe(true);
   });
 });
 
@@ -786,7 +1001,84 @@ describe('the caps that make the round end', () => {
     expect(state.förberedelse!.klar).toEqual([false, false]);
   });
 
+  /** Bot 1 on its last allowed action; `platser` are its own. */
+  const lastAction = (o: { hand: Card[]; platser: Card[][]; dragstapeln?: Card[]; klar?: boolean[]; humans?: PlayerId[] }) =>
+    prep({
+      hands: [[c('5')], o.hand],
+      platser: [[[c('8')], [c('K')], [c('3')]], o.platser],
+      dragstapeln: o.dragstapeln ?? [],
+      klar: o.klar,
+      humans: o.humans ?? [0],
+      turn: 1,
+      actionsThisTurn: BOT_ACTIONS_PER_TURN - 1,
+    });
+
+  it('fills an emptied plats with the first hand card before it presses Klar for a bot (Q-31)', () => {
+    const before = lastAction({
+      hand: [c('4', 'hearts'), c('6', 'hearts')],
+      platser: [[c('7', 'hearts')], [c('K', 'hearts')], [c('J', 'hearts')]],
+      dragstapeln: [c('Q', 'clubs'), c('Q', 'diamonds')],
+    });
+    const { state, events } = act(before, { type: 'ta-upp', card: c('J', 'hearts'), plats: 2 });
+    expect(events).toEqual([
+      { type: 'tog-upp', player: 1, plats: 2, card: c('J', 'hearts') },
+      // A lay on its own plats, so it draws up to 3 (Q-29).
+      { type: 'lade-på', player: 1, to: 1, plats: 2, card: c('4', 'hearts'), drew: 1 },
+      { type: 'sa-klar', player: 1, forced: true },
+    ]);
+    expect(platserCards(state, 1)).toEqual([[c('7', 'hearts')], [c('K', 'hearts')], [c('4', 'hearts')]]);
+    expect(state.players[1].hand).toEqual([c('6', 'hearts'), c('J', 'hearts'), c('Q', 'diamonds')]);
+    expect(state.dragstapeln).toEqual([c('Q', 'clubs')]);
+    expect(state.förberedelse!.lays).toEqual([]);
+    expect(state.förberedelse!.klar).toEqual([false, true]);
+    expect(state.turn).toBe(0);
+  });
+
+  it('fills every empty plats, lowest plats first, each with the hand\'s first card at that moment (Q-31)', () => {
+    const before = lastAction({
+      hand: [c('4', 'hearts'), c('6', 'hearts'), c('8', 'hearts')],
+      platser: [[c('7', 'hearts')], [], [c('J', 'hearts')]],
+    });
+    const { state, events } = act(before, { type: 'ta-upp', card: c('J', 'hearts'), plats: 2 });
+    expect(events).toEqual([
+      { type: 'tog-upp', player: 1, plats: 2, card: c('J', 'hearts') },
+      { type: 'lade-på', player: 1, to: 1, plats: 1, card: c('4', 'hearts'), drew: 0 },
+      { type: 'lade-på', player: 1, to: 1, plats: 2, card: c('6', 'hearts'), drew: 0 },
+      { type: 'sa-klar', player: 1, forced: true },
+    ]);
+    expect(platserCards(state, 1)).toEqual([[c('7', 'hearts')], [c('4', 'hearts')], [c('6', 'hearts')]]);
+    expect(state.players[1].hand).toEqual([c('8', 'hearts'), c('J', 'hearts')]);
+    expect(state.förberedelse!.klar).toEqual([false, true]);
+  });
+
+  it('ends the round with every plats filled when the forced Klar is the last one (Q-31)', () => {
+    const before = lastAction({
+      hand: [c('4', 'hearts')],
+      platser: [[c('7', 'hearts')], [c('K', 'hearts')], [c('J', 'hearts')]],
+      klar: [true, false],
+    });
+    const { state, events } = act(before, { type: 'ta-upp', card: c('K', 'hearts'), plats: 1 });
+    expect(platserCards(state, 1)).toEqual([[c('7', 'hearts')], [c('4', 'hearts')], [c('J', 'hearts')]]);
+    expect(state.phase).toBe('play');
+    expect(events).toContainEqual({ type: 'förberedelserundan-slut', starter: state.turn });
+  });
+
+  it('never fills a plats for the human (Q-15)', () => {
+    const before = lastAction({
+      hand: [c('4', 'hearts')],
+      platser: [[c('7', 'hearts')], [c('K', 'hearts')], [c('J', 'hearts')]],
+      humans: [1],
+    });
+    const { state, events } = act(before, { type: 'ta-upp', card: c('K', 'hearts'), plats: 1 });
+    expect(events).toEqual([{ type: 'tog-upp', player: 1, plats: 1, card: c('K', 'hearts') }]);
+    expect(platserCards(state, 1)[1]).toEqual([]);
+    expect(state.turn).toBe(1);
+    expect(state.förberedelse!.klar).toEqual([false, false]);
+  });
+
   it('ends every round, however restless the bots are, and breaks no rule on the way', () => {
+    // Steps that leave some plats empty, so the run is known to exercise Q-31.
+    let emptied = 0;
     for (let seed = 1; seed <= 200; seed++) {
       const players = 2 + (seed % 3);
       const rng = seededRng(seed);
@@ -803,10 +1095,12 @@ describe('the caps that make the round end', () => {
         expect(state, 'the input state was mutated').toEqual(before);
         expectWellFormed(next, dealt);
         expect(next.förberedelse!.lays.length).toBeLessThanOrEqual(layCap(dealt));
+        if (next.players.some((p) => platserOf(p).some((plats) => plats.öppna.length === 0))) emptied++;
         state = next;
         steps++;
       }
     }
+    expect(emptied, 'no restless bot ever emptied a plats').toBeGreaterThan(0);
   }, 120_000);
 });
 
