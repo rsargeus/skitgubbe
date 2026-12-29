@@ -273,7 +273,7 @@ describe('swapping a hand card with an öppet bordskort (Q-17)', () => {
   });
 });
 
-describe('laying a hand card on your own plats (Q-17)', () => {
+describe('laying a hand card on your own plats (Q-17, Q-29)', () => {
   const base = () =>
     prep({
       hands: [[c('8', 'clubs'), c('4')], [c('5', 'hearts')]],
@@ -284,25 +284,10 @@ describe('laying a hand card on your own plats (Q-17)', () => {
       dragstapeln: [c('Q', 'clubs'), c('Q', 'hearts')],
     });
 
-  it('stacks a card of the same rank, draws nothing, and lets the hand drop below 3', () => {
+  it('stacks a card of the same rank on the plats', () => {
     const { state } = act(base(), { type: 'lägg-på', card: c('8', 'clubs'), player: 0, plats: 0 });
     expect(platserCards(state, 0)[0]).toEqual([c('8'), c('8', 'clubs')]);
-    expect(state.players[0].hand).toEqual([c('4')]);
-    expect(state.dragstapeln).toHaveLength(2);
-  });
-
-  it('may empty the hand altogether', () => {
-    const state = prep({
-      hands: [[c('8', 'clubs')], [c('5', 'hearts')]],
-      platser: [
-        [[c('8')], [c('K')], [c('3')]],
-        [[c('7', 'hearts')], [c('9', 'hearts')], [c('J', 'hearts')]],
-      ],
-      dragstapeln: [c('Q', 'clubs')],
-    });
-    const next = act(state, { type: 'lägg-på', card: c('8', 'clubs'), player: 0, plats: 0 }).state;
-    expect(next.players[0].hand).toEqual([]);
-    expect(next.dragstapeln).toHaveLength(1);
+    expect(state.players[0].hand).not.toContainEqual(c('8', 'clubs'));
   });
 
   it('is rejected for a different rank, and not offered', () => {
@@ -317,12 +302,138 @@ describe('laying a hand card on your own plats (Q-17)', () => {
     expect(toPlayerView(state, 0).förberedelse!.laysLeft).toBe(layCap(state));
   });
 
-  it('can be undone by taking the card up again (F-10)', () => {
+  it('at the cap of lays on others, is still allowed, still draws, and still is not recorded (Q-29)', () => {
+    const atCap = prep({
+      hands: [[c('8', 'clubs'), c('4')], [c('5', 'hearts')]],
+      platser: [
+        [[c('8')], [c('K')], [c('3')]],
+        [[c('7', 'hearts')], [c('9', 'hearts')], [c('J', 'hearts')]],
+      ],
+      dragstapeln: [c('Q', 'clubs'), c('Q', 'hearts')],
+      lays: Array.from({ length: 8 }, () => ({ from: 1, to: 0, plats: 1, card: c('K', 'diamonds') })),
+    });
+    const { state } = act(atCap, { type: 'lägg-på', card: c('8', 'clubs'), player: 0, plats: 0 });
+    expect(state.players[0].hand).toHaveLength(3);
+    expect(state.förberedelse!.lays).toHaveLength(8);
+    expect(toPlayerView(state, 0).förberedelse!.laysLeft).toBe(0);
+  });
+
+  it('taken up again, restores the plats, but the cards drawn stay in the hand (F-10, Q-29)', () => {
     const before = base();
     const laid = act(before, { type: 'lägg-på', card: c('8', 'clubs'), player: 0, plats: 0 }).state;
     const back = act(laid, { type: 'ta-upp', card: c('8', 'clubs'), plats: 0 }).state;
     expect(platserCards(back, 0)).toEqual(platserCards(before, 0));
-    expect(sortedJson(back.players[0].hand)).toEqual(sortedJson(before.players[0].hand));
+    expect(sortedJson(back.players[0].hand)).toEqual(
+      sortedJson([...before.players[0].hand, c('Q', 'hearts'), c('Q', 'clubs')]),
+    );
+    expect(back.dragstapeln).toEqual([]);
+  });
+});
+
+describe('drawing after a lay on your own plats (Q-29)', () => {
+  function layOwn(hand: Card[], dragstapeln: Card[]) {
+    const state = prep({
+      hands: [hand, [c('5', 'hearts')]],
+      platser: [
+        [[c('7', 'diamonds')], [c('K')], [c('3')]],
+        [[c('8', 'hearts')], [c('9', 'hearts')], [c('J', 'hearts')]],
+      ],
+      dragstapeln,
+    });
+    return act(state, { type: 'lägg-på', card: c('7'), player: 0, plats: 0 });
+  }
+  const pile = [c('4', 'clubs'), c('6', 'clubs'), c('8', 'clubs'), c('5', 'clubs')];
+  const filler = [c('4'), c('5'), c('6'), c('8')];
+
+  it('holding 3 before the lay (2 left), draws 1 back up to 3, from the top of dragstapeln', () => {
+    const { state, events } = layOwn([c('7'), c('4'), c('5')], pile);
+    expect(state.players[0].hand).toEqual([c('4'), c('5'), c('5', 'clubs')]);
+    expect(state.dragstapeln).toEqual(pile.slice(0, 3));
+    expect(events).toContainEqual({ type: 'lade-på', player: 0, to: 0, plats: 0, card: c('7'), drew: 1 });
+  });
+
+  it('holding 2 before the lay (1 left), draws 2', () => {
+    const { state, events } = layOwn([c('7'), c('4')], pile);
+    expect(state.players[0].hand).toEqual([c('4'), c('5', 'clubs'), c('8', 'clubs')]);
+    expect(state.dragstapeln).toEqual(pile.slice(0, 2));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'lade-på', to: 0, drew: 2 }));
+  });
+
+  it('holding 1 before the lay (the hand emptied), draws 3', () => {
+    const { state, events } = layOwn([c('7')], pile);
+    expect(state.players[0].hand).toEqual([c('5', 'clubs'), c('8', 'clubs'), c('6', 'clubs')]);
+    expect(state.dragstapeln).toEqual(pile.slice(0, 1));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'lade-på', to: 0, drew: 3 }));
+  });
+
+  it('holding 4 before the lay (3 left), draws nothing', () => {
+    const { state, events } = layOwn([c('7'), ...filler.slice(0, 3)], pile);
+    expect(state.players[0].hand).toHaveLength(3);
+    expect(state.dragstapeln).toEqual(pile);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'lade-på', to: 0, drew: 0 }));
+  });
+
+  it('holding 5 before the lay, draws nothing and keeps 4', () => {
+    const { state } = layOwn([c('7'), ...filler], pile);
+    expect(state.players[0].hand).toHaveLength(4);
+    expect(state.dragstapeln).toEqual(pile);
+  });
+
+  it('draws only what dragstapeln has left', () => {
+    const { state } = layOwn([c('7')], [c('5', 'clubs')]);
+    expect(state.players[0].hand).toEqual([c('5', 'clubs')]);
+    expect(state.dragstapeln).toEqual([]);
+  });
+
+  it('with dragstapeln empty, the lay still stands and nothing is drawn, even when the hand empties', () => {
+    const one = layOwn([c('7')], []);
+    expect(one.state.players[0].hand).toEqual([]);
+    expect(platserCards(one.state, 0)[0]).toEqual([c('7', 'diamonds'), c('7')]);
+    expect(one.events).toContainEqual(expect.objectContaining({ type: 'lade-på', to: 0, drew: 0 }));
+
+    const three = layOwn([c('7'), c('4'), c('5')], []);
+    expect(three.state.players[0].hand).toEqual([c('4'), c('5')]);
+    expect(platserCards(three.state, 0)[0]).toEqual([c('7', 'diamonds'), c('7')]);
+  });
+
+  it('keeps the drawn cards secret: not sedda kort, in no other view, and only a count in the event', () => {
+    const before = prep({
+      hands: [[c('7'), c('4')], [c('5', 'hearts')], [c('6', 'diamonds')]],
+      platser: [
+        [[c('7', 'diamonds')], [c('K')], [c('3')]],
+        [[c('8', 'hearts')], [c('9', 'hearts')], [c('J', 'hearts')]],
+        [[c('8', 'diamonds')], [c('9', 'diamonds')], [c('J', 'diamonds')]],
+      ],
+      dragstapeln: [c('2', 'clubs'), c('A', 'clubs'), c('K', 'clubs')],
+    });
+    const { state, events } = act(before, { type: 'lägg-på', card: c('7'), player: 0, plats: 0 });
+    const drawn = [c('K', 'clubs'), c('A', 'clubs')];
+    expect(state.seddaKort).toEqual([]);
+    expect(events).toContainEqual({ type: 'lade-på', player: 0, to: 0, plats: 0, card: c('7'), drew: 2 });
+    for (const card of drawn) {
+      expect(state.players[0].hand).toContainEqual(card);
+      expect(JSON.stringify(events)).not.toContain(JSON.stringify(card));
+      for (const viewer of [1, 2]) {
+        expect(JSON.stringify(toPlayerView(state, viewer))).not.toContain(JSON.stringify(card));
+      }
+    }
+  });
+
+  it('lifts nobody\'s Klar and keeps the turn', () => {
+    const state = prep({
+      hands: [[c('5')], [c('7'), c('4')]],
+      platser: [
+        [[c('6')], [c('K')], [c('3')]],
+        [[c('7', 'diamonds')], [c('9', 'hearts')], [c('J', 'hearts')]],
+      ],
+      dragstapeln: [c('Q', 'clubs'), c('Q', 'hearts')],
+      klar: [true, false],
+      turn: 1,
+    });
+    const { state: next, events } = act(state, { type: 'lägg-på', card: c('7'), player: 1, plats: 0 });
+    expect(next.förberedelse!.klar).toEqual([true, false]);
+    expect(next.turn).toBe(1);
+    expect(events.some((e) => e.type === 'klar-hävt')).toBe(false);
   });
 });
 
