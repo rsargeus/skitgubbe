@@ -260,6 +260,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 - **S-016.1**, branch `techlead/S-016.1-rules-text`. The rules text in `functions/ask.js`, `index.html` (Swedish and English) and `CONTEXT.md` (`plats` defined; `chansa` corrected). Checked: each sentence against Q-8, Q-9, Q-14, Q-16 to Q-21; the Swedish and English page texts against each other and against `ask.js`; that the page's inline script still parses. `guard`: three passes. It blocked on missing product-owner approval of the wording, on `place` in CONTEXT.md, on the dropped "en gång per tur", on disagreements between the page and `ask.js`, and finally on the missing single-card condition for swapping (Q-17). All fixed. The product owner approved the wording, Swedish and English, after viewing the branch preview, on 2026-12-29. Not in the text by design: Q-15, Q-22 and Q-23, which are app procedure. Verdict: merge.
 
+- **S-016 (Q-26)**, branch `techlead/S-016-q26-klar`. Backlog only: the product owner's Klar rule, and the techlead's termination guarantee kept apart from it. `guard`: BLOCK on the guarantee reading as a product-owner decision, fixed; then PASS. Verdict: merge.
+
 **Statistics:** —
 
 **Review:** —
