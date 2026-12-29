@@ -13,7 +13,7 @@ Words: Swedish `plats`/`platser`, English "spot"/"spots"; Swedish `Klar`, Englis
 ## A. The table
 
 - **A-1** (B-019, Q-9) Every player's three `platser` are drawn the same way, the human's and the bots': the `dolt bordskort` lies beneath and shows below, and the `öppna bordskort` lie on top of it. Opponents' `platser` are only smaller. Test: an opponent `plats` renders one face-down card and its face-up cards in a single stack element, not side by side.
-- **A-2** (B-019) An opponent's hand is shown as a count in words ("Hand: 3"), never as a card back. Test: no face-down card element exists outside an opponent's three `plats` stacks.
+- **A-2** (B-019) An opponent's hand is shown as a count in words ("Hand: 3"), never as a card back. Test: inside an opponent's panel, every face-down card element belongs to one of that opponent's three `plats` stacks, and there are exactly three of them.
 - **A-3** (Q-9, Q-18) A `plats` holding several cards shows each of them, fanned upward from the bottom card so every card's rank is visible, plus a badge with the number of cards. A `plats` with one card has no badge. **[ux: the fan and the badge; S-016.3 may redraw them]**
 - **A-4** (Q-16) No `plats` is ever drawn empty during `förberedelserundan`.
 - **A-5** The layout fits a phone in portrait at 360 px wide with three bots: all three opponents' `platser`, the status line, the human's `platser`, the hand and the **Klar** button are on screen without horizontal scrolling. Desktop is the same layout, centred, at most 560 px wide.
@@ -23,7 +23,7 @@ Words: Swedish `plats`/`platser`, English "spot"/"spots"; Swedish `Klar`, Englis
 ## B. Before the first move
 
 - **B-1** (design note) Before the first move, the screen names `förberedelserundan` in its heading and says in one line what the player may do, in the rules page's words: swap with your `platser`, lay a same-rank hand card on an opponent's `plats`, press Klar when satisfied.
-- **B-2** A visible link, "Vad får jag göra?" / "What may I do?", opens the four rules from the rules page's Förberedelserundan section, word for word. No tooltip carries any rule or reason (B-008).
+- **B-2** A visible link, "Vad får jag göra?" / "What may I do?", opens the five rules from the rules page's Förberedelserundan section (`prep.rule1` to `prep.rule5`), word for word. No tooltip carries any rule or reason (B-008).
 - **B-3** After the first move, the one-line explanation folds away and only the link remains. **[ux]**
 
 ## C. The human's moves
@@ -65,7 +65,10 @@ Selection is tap, then tap. Tapping a selected card again deselects it.
 
 ## E. The first lay on a bot
 
-- **E-1** (Q-23) The first time in a game the human lays on a bot, a confirmation sheet opens before anything changes. It names the card and the bot: "Lägga på Bot 1?", "Du lägger din 4♦ på Bot 1:s 4:a. Det går inte att ångra. Sedan fyller du på handen till 3 kort från dragstapeln."
+- **E-1** (Q-23, Q-20) The first time in a game the human lays on a bot, a confirmation sheet opens before anything changes. It names the card and the bot, "Lägga på Bot 1?", "Du lägger din 4♦ på Bot 1:s 4:a. Det går inte att ångra.", and then says what will be drawn, depending on the hand after the lay:
+  - fewer than 3 cards left: "Sedan drar du upp till 3 kort på handen från dragstapeln.";
+  - 3 or more left: "Du har kvar 3 kort eller fler på handen, så du drar inget.";
+  - fewer than 3 left and `dragstapeln` empty: "Dragstapeln är slut, så du drar inget."
 - **E-2** (Q-23) The sheet has "Avbryt" / "Cancel", which changes nothing and keeps the card selected, and "Lägg 4♦" / "Place 4♦", which makes the lay.
 - **E-3** (Q-23) Once confirmed, the sheet never appears again in that game, in this round or after a lift. A new game asks again.
 - **E-4** (Q-23) Own-card moves never ask for confirmation.
@@ -103,7 +106,7 @@ Selection is tap, then tap. Tapping a selected card again deselects it.
 
 ## Design choices the backlog does not state
 
-The product owner decides these when approving the prototype. Each is marked `DESIGN CHOICE` in the prototype's source.
+The product owner decides these when approving the prototype. Each is marked `DESIGN CHOICE N` in the prototype's source, with the number used below.
 
 1. **How a `plats` with several cards is drawn**: fanned upward, every corner visible, with a number badge. S-016.3 (`game-artist`) may redraw it.
 2. **How a bot's move is announced**: one status line per action, in the form "Bot 2 lade en 7:a på din 7:a"; a gold glow and a "Från Bot 2" tag on the human's `plats`; a "Du är inte klar längre" banner that lists every lay.
@@ -115,3 +118,4 @@ The product owner decides these when approving the prototype. Each is marked `DE
 8. **The intro line folds away after the first move** (B-3).
 9. **The end card closes itself** after about 3 seconds (G-3), and does not name a bot's lowest card (G-1).
 10. **Bot pacing**: about 0.9 s per action and 1.7 s for a lay (F-3).
+11. **Three bots in the sample deal**, the most the app offers, so the prototype tests the tightest layout (A-5).

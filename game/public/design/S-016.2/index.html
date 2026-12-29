@@ -163,12 +163,13 @@ const STR = {
     intro: 'Innan spelet börjar får du fritt flytta kort mellan hand och dina platser, och lägga ett handkort på en motståndares plats av samma valör. Tryck Klar när du är nöjd.',
     rulesShow: 'Vad får jag göra?',
     rulesHide: 'Dölj',
-    // Verbatim from the rules page, section Förberedelserundan.
+    // Verbatim from the rules page, section Förberedelserundan: all five rules (prep.rule1 to prep.rule5).
     rules: [
       'Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort som ligger ensamt på sin plats, eller lägg ett handkort av samma valör ovanpå ett av dina egna. Varje plats ska ha minst ett kort.',
       'Lägg ett handkort på valfri motståndares öppna bordskort av samma valör – de får då 2 kort eller fler på samma plats. Efter varje sådant kort fyller du på handen till 3 från stapeln – har du redan 3 eller fler drar du inget.',
       'Alla får ta upp extra kort (de som ligger ovanpå) från sina platser till handen – men varje plats behåller minst ett kort.',
       'Man kan ha fler än 3 kort på handen om de extra kommer från egna öppna bordskort – men aldrig från dragstapeln.',
+      'Flera kort på samma plats spelas som vanliga öppna bordskort av samma valör – ett eller alla på en gång.',
     ],
     drag: 'Dragstapeln', hogen: 'Högen', empty: 'Tom',
     myPlatser: 'Dina platser', myHand: 'Din hand',
@@ -211,7 +212,10 @@ const STR = {
     liftTitle: 'Du är inte klar längre',
     liftBody: 'Gör fler drag om du vill – du kan ta upp kortet med Ta upp – och tryck Klar igen.',
     confirmTitle: 'Lägga på {bot}?',
-    confirmBody: 'Du lägger din {card} på {whose} {rank}. Det går inte att ångra. Sedan fyller du på handen till 3 kort från dragstapeln.',
+    confirmBody: 'Du lägger din {card} på {whose} {rank}. Det går inte att ångra.',
+    confirmDraw: 'Sedan drar du upp till 3 kort på handen från dragstapeln.',
+    confirmNoDraw: 'Du har kvar 3 kort eller fler på handen, så du drar inget.',
+    confirmDeckEmpty: 'Dragstapeln är slut, så du drar inget.',
     confirmNote: 'Frågan kommer bara första gången i partiet.',
     confirmOk: 'Lägg {card}',
     cancel: 'Avbryt',
@@ -240,10 +244,12 @@ const STR = {
       'Place a hand card onto any opponent\'s open table card of the same rank – they then have 2+ cards there. After each such card you refill your hand to 3 from the draw pile – with 3 or more already, you draw nothing.',
       'Everyone may pick extra cards (the ones on top) up from their spots into their hand – but every spot keeps at least one card.',
       'You can have more than 3 cards in hand if extras come from your own open table cards – but never from the draw pile.',
+      'Several cards on the same spot are played like ordinary open table cards of the same rank – one or all at once.',
     ],
     drag: 'Draw pile', hogen: 'The pile', empty: 'Empty',
     myPlatser: 'Your spots', myHand: 'Your hand',
     handCount: 'Hand: {n}',
+    // DESIGN CHOICE 4: English 'Ready' for Klar; the rules page has no English word for it.
     klar: 'Ready', klarChip: 'Ready',
     klarAgain: 'Ready again',
     botsWorking: 'The bots are making their moves…',
@@ -280,7 +286,10 @@ const STR = {
     liftTitle: 'You are no longer ready',
     liftBody: 'Make more moves if you like – you can pick the card up with Pick up – and press Ready again.',
     confirmTitle: 'Place on {bot}?',
-    confirmBody: 'You place your {card} on {whose} {rank}. This cannot be undone. Then you refill your hand to 3 cards from the draw pile.',
+    confirmBody: 'You place your {card} on {whose} {rank}. This cannot be undone.',
+    confirmDraw: 'Then you draw from the draw pile until you hold 3 cards.',
+    confirmNoDraw: 'You still hold 3 or more cards, so you draw nothing.',
+    confirmDeckEmpty: 'The draw pile is empty, so you draw nothing.',
     confirmNote: 'You are only asked the first time in a game.',
     confirmOk: 'Place {card}',
     cancel: 'Cancel',
@@ -335,7 +344,7 @@ const cid = (c) => c.r + c.s;
 const top = (plats) => plats[plats.length - 1];
 
 function deal() {
-  // DESIGN CHOICE: three bots, the most the app offers, to test the tightest layout.
+  // DESIGN CHOICE 11: three bots, the most the app offers, to test the tightest layout.
   // The sample deal makes all four moves possible from the start:
   //   swap K♥ out onto a plats; lay 7♣ on your own 7♠;
   //   lay 4♦ on Bot 1's 4♠; take up extras once a plats has them.
@@ -392,7 +401,8 @@ function drawUpTo3(pl) {
   return drawn;
 }
 
-/** What tapping your own plats p does with hand card c: 'lay' | 'swap' | null (refused). */
+/** What tapping your own plats p does with hand card c: 'lay' | 'swap' | null (refused).
+    DESIGN CHOICE 5: hand card first on a same-rank plats means lay on, never swap. Plats first always swaps. */
 function ownAction(c, p) {
   const plats = me().platser[p];
   if (top(plats).r === c.r) return 'lay';           // Q-17: same rank on your own plats, no draw
@@ -458,6 +468,7 @@ function botStep(bot) {
     }
   }
   // 2. Arrange: swap its best hand card with its weakest single-card plats, while that improves.
+  //    DESIGN CHOICE 3: a bot's arranging is shown with both cards named; both are public.
   let low = -1;
   for (let p = 0; p < 3; p++) if (bot.platser[p].length === 1 && (low < 0 || val(bot.platser[p][0]) < val(bot.platser[low][0]))) low = p;
   if (low >= 0 && bot.hand.length) {
@@ -470,6 +481,8 @@ function botStep(bot) {
   }
   const low39 = (c) => val(c) <= ORDER.indexOf('9');
   // 3. Lay on you, within its per-game cap (Q-10, Q-24).
+  //    DESIGN CHOICE 2: one status line per action; a long glow and a 'Från Bot N' tag on your plats;
+  //    the lay is listed in the 'Du är inte klar längre' banner.
   if (bot.capHuman > 0) {
     for (let i = 0; i < bot.hand.length; i++) {
       const c = bot.hand[i]; if (!low39(c)) continue;
@@ -506,7 +519,7 @@ function botStep(bot) {
   return { text: t('botKlar', { bot: name(bot) }) };
 }
 
-const NORMAL = 900, SLOW = 1700, FAST = 90;   // DESIGN CHOICE: bot pacing, close to play pacing
+const NORMAL = 900, SLOW = 1700, FAST = 90;   // DESIGN CHOICE 10: bot pacing, close to play pacing
 
 function runBots() {
   const next = bots().find((b) => !b.klar);
@@ -556,7 +569,7 @@ function endRound() {
   S.starter = findStarter();
   S.status = t('allKlar');
   render();
-  // DESIGN CHOICE: the end card closes itself after a moment, or on a tap.
+  // DESIGN CHOICE 9: the end card closes itself after a moment, or on a tap; it never names a bot's card.
   S.timer = setTimeout(startPlay, S.skip ? 1200 : 3200);
 }
 function startPlay() {
@@ -639,7 +652,7 @@ function cardHtml(c, cls, extra) {
 }
 
 /*
- * DESIGN CHOICE, how a plats is drawn (B-019 fix and S-016.3 placeholder until the game-artist delivers):
+ * DESIGN CHOICE 1, how a plats is drawn (B-019 fix and S-016.3 placeholder until the game-artist delivers):
  * the dolt bordskort lies beneath and peeks out below; the öppna bordskort fan upward from it,
  * so every card's corner shows; a badge counts them when there are two or more.
  * Opponents' platser are drawn exactly like yours, only smaller.
@@ -669,13 +682,13 @@ function render() {
     <button class="lang-btn ${LANG === 'sv' ? 'lang-on' : ''}" data-act="lang" data-lang="sv">SV</button>
     <button class="lang-btn ${LANG === 'en' ? 'lang-on' : ''}" data-act="lang" data-lang="en">EN</button></div></div>`;
   if (S.phase !== 'play') {
-    // DESIGN CHOICE: the one-line explanation shows until the first move, then folds into the link.
+    // DESIGN CHOICE 8: the one-line explanation shows until the first move, then folds into the link.
     const intro = S.moved ? '' : t('intro') + ' ';
     h += `<p class="intro">${intro}<button class="rules-toggle" data-act="rules">${S.showRules ? t('rulesHide') : t('rulesShow')}</button></p>`;
     if (S.showRules) h += `<ul class="rules">${STR[LANG].rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
   }
 
-  // Q-26 banner: you were laid on after your Klar.
+  // Q-26 banner: you were laid on after your Klar (DESIGN CHOICE 2).
   if (humanTurn && S.round > 1 && S.touched.length) {
     h += `<div class="banner"><strong>${t('liftTitle')}</strong><ul>${S.touched.map((l) => `<li>${l}</li>`).join('')}</ul>${t('liftBody')}</div>`;
   }
@@ -695,6 +708,7 @@ function render() {
     h += `<div class="opp-hand" style="padding:0 2px;margin:-2px 0 2px">${t('handCount', { n: b.hand.length })}</div>`;
     h += '<div class="opp-platser">';
     b.platser.forEach((plats, p) => {
+      // DESIGN CHOICE 6: a bot's plats that is a target gets the gold frame but no chip; no room at 360 px.
       const isTarget = selHand && top(plats).r === selHand.r;
       const cls = isTarget ? 'target' : (selHand || selPlats !== null ? 'dim' : '');
       const key = 'opp' + b.id + p;
@@ -706,7 +720,7 @@ function render() {
   }
   h += '</div>';
 
-  // DESIGN CHOICE: during förberedelserundan högen is not used, so only dragstapeln shows, beside the status line.
+  // DESIGN CHOICE 7: during förberedelserundan högen is not used, so only dragstapeln shows, beside the status line.
   const status = S.phase === 'play'
     ? (S.starter.human ? t('playStatusYou') : t('playStatusBot', { bot: name(S.starter) }))
     : S.status;
@@ -777,7 +791,7 @@ function render() {
     const c = pl.hand[S.confirm.i], bot = S.players[S.confirm.b];
     h += `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true">
       <h2>${t('confirmTitle', { bot: name(bot) })}</h2>
-      <p>${t('confirmBody', { card: lbl(c), whose: whose(bot), rank: bareRank(c.r) })}</p>
+      <p>${t('confirmBody', { card: lbl(c), whose: whose(bot), rank: bareRank(c.r) })} ${pl.hand.length - 1 >= 3 ? t('confirmNoDraw') : S.deck.length ? t('confirmDraw') : t('confirmDeckEmpty')}</p>
       <p class="small">${t('confirmNote')}</p>
       <div class="sheet-buttons"><button class="secondary" data-act="cancel">${t('cancel')}</button><button class="primary" data-act="confirm">${t('confirmOk', { card: lbl(c) })}</button></div>
     </div></div>`;
