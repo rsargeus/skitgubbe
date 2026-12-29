@@ -456,7 +456,7 @@ Known gaps: S-021's work in September is not included; a resumed agent counts on
 - **O-003** A fine-grained GitHub token with issue access, so agents can write issues. Deferred by the product owner 2026-09-27. Unblocks nothing while the backlog lives in this file.
 - **O-004** Isolate frontend builds from the agents. Proposed; see Q-5.
 - ~~**O-006** Cloudflare stopped building the repository, for production and previews alike: from 2026-12-28 pushes got no Cloudflare check on GitHub, game.skitgubbe.nu kept serving the September build, and branches got no preview.~~ Cause found 2026-12-29: the Cloudflare GitHub app's repository access did not include this repository. The product owner added it on 2026-12-29, and the next push built on both projects with previews. Done 2026-12-29.
-- **O-005** Whatever a headless browser for `qa` needs that agents cannot set up themselves. To be confirmed when Playwright is first tried. Deferred by the product owner 2026-12-29: the techlead explained that the system libraries need root, which agents do not have; the product owner chose to wait.
+- **O-005** Whatever a headless browser for `qa` needs that agents cannot set up themselves. To be confirmed when Playwright is first tried. Deferred by the product owner 2026-12-29: it needs setup agents cannot do themselves; the product owner chose to wait.
 
 ## Open questions for the product owner
 
