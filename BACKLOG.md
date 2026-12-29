@@ -254,6 +254,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 - **B-005.1**, branch `backend/B-005.1-livelock`. Tests first (`ff28d3e`): 22 seeded bots-only games that stalled, with a 1,500-move cap and every card accounted for, plus `PlayerView` fixtures for the cycle-breaking rule and three controls. Approved by the techlead after confirming that exactly the 24 new tests failed and the thirty games passed unchanged (`playOut` gained an optional cap whose default keeps every existing call identical). Fix (`ce4cb26`), 32 lines in `bot.ts`: once `dragstapeln` is empty and the ranks in `sedda kort` repeat over at least 16 cards, a bot lays every card of a randomly chosen playable rank. It never declines a legal play and reads only `sedda kort` and `dragstapelnCount`, both `PlayerView` fields, so ADR 0002 holds. Test files unchanged by the fix. Suite: 85 tests pass. Found on the way: B-016 and B-017, filed separately. Verdict: merge.
 
+- **O-006**, branch `techlead/O-006-cloudflare-access`. Backlog only: why Cloudflare stopped building, and that it builds again. Checked: the branch's push produced successful Cloudflare checks on both projects and working previews, which is the evidence for striking O-006 through. `guard`: PASS (two commits, both `O-006:`). Verdict: merge; the merge is also the first production build since September.
+
 **Statistics:** —
 
 **Review:** —
