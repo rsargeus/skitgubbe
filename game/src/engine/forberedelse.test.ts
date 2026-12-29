@@ -337,45 +337,46 @@ describe('taking extras up from your own plats (Q-16, Q-17)', () => {
       dragstapeln: [c('Q', 'clubs')],
     });
 
-  it('moves the card into the hand, past 3, and draws nothing', () => {
-    const once = act(base(), { type: 'ta-upp', card: c('8', 'hearts'), plats: 0 });
-    expect(once.state.players[0].hand).toEqual([c('4'), c('5'), c('6'), c('8', 'hearts')]);
-    expect(platserCards(once.state, 0)[0]).toEqual([c('8'), c('8', 'clubs')]);
-    expect(once.events).toContainEqual({ type: 'tog-upp', player: 0, plats: 0, card: c('8', 'hearts') });
+  // A plats lists its cards bottom first: the last card is the top one.
+  it('moves the top card into the hand, past 3, and draws nothing', () => {
+    const once = act(base(), { type: 'ta-upp', card: c('8', 'clubs'), plats: 0 });
+    expect(once.state.players[0].hand).toEqual([c('4'), c('5'), c('6'), c('8', 'clubs')]);
+    expect(platserCards(once.state, 0)[0]).toEqual([c('8'), c('8', 'hearts')]);
+    expect(once.events).toContainEqual({ type: 'tog-upp', player: 0, plats: 0, card: c('8', 'clubs') });
 
-    const twice = act(once.state, { type: 'ta-upp', card: c('8'), plats: 0 }).state;
+    const twice = act(once.state, { type: 'ta-upp', card: c('8', 'hearts'), plats: 0 }).state;
     expect(twice.players[0].hand).toHaveLength(5);
-    expect(platserCards(twice, 0)[0]).toEqual([c('8', 'clubs')]);
+    expect(platserCards(twice, 0)[0]).toEqual([c('8')]);
     expect(twice.dragstapeln).toHaveLength(1);
   });
 
-  it('may take any of the cards on the plats, the one dealt there included', () => {
+  it('takes only the top card of a plats, never one from beneath it', () => {
     const moves = förberedelseMoves(base(), 0).filter((m) => m.type === 'ta-upp');
-    expect(sortedJson(moves)).toEqual(
-      sortedJson([c('8'), c('8', 'hearts'), c('8', 'clubs')].map((card) => ({ type: 'ta-upp', card, plats: 0 }))),
-    );
+    expect(moves).toEqual([{ type: 'ta-upp', card: c('8', 'clubs'), plats: 0 }]);
+    expectRejected(base(), { type: 'ta-upp', card: c('8', 'hearts'), plats: 0 });
+    expectRejected(base(), { type: 'ta-upp', card: c('8'), plats: 0 });
   });
 
   it('never takes the last card of a plats', () => {
     expectRejected(base(), { type: 'ta-upp', card: c('K'), plats: 1 });
-    const after = act(act(base(), { type: 'ta-upp', card: c('8'), plats: 0 }).state, {
+    const after = act(act(base(), { type: 'ta-upp', card: c('8', 'clubs'), plats: 0 }).state, {
       type: 'ta-upp',
       card: c('8', 'hearts'),
       plats: 0,
     }).state;
     expect(förberedelseMoves(after, 0).some((m) => m.type === 'ta-upp')).toBe(false);
-    expectRejected(after, { type: 'ta-upp', card: c('8', 'clubs'), plats: 0 });
+    expectRejected(after, { type: 'ta-upp', card: c('8'), plats: 0 });
   });
 
   it('is rejected for a card that is not on that plats', () => {
-    expectRejected(base(), { type: 'ta-upp', card: c('8', 'hearts'), plats: 1 });
+    expectRejected(base(), { type: 'ta-upp', card: c('8', 'clubs'), plats: 1 });
     expectRejected(base(), { type: 'ta-upp', card: c('7', 'hearts'), plats: 0 });
   });
 
   it('makes the card a sedda kort, recording who took it from where (F-8)', () => {
-    const { state } = act(base(), { type: 'ta-upp', card: c('8', 'hearts'), plats: 0 });
-    expect(state.seddaKort).toEqual([c('8', 'hearts')]);
-    expect(state.förberedelse!.takenUp).toEqual([{ player: 0, plats: 0, card: c('8', 'hearts') }]);
+    const { state } = act(base(), { type: 'ta-upp', card: c('8', 'clubs'), plats: 0 });
+    expect(state.seddaKort).toEqual([c('8', 'clubs')]);
+    expect(state.förberedelse!.takenUp).toEqual([{ player: 0, plats: 0, card: c('8', 'clubs') }]);
   });
 });
 
@@ -564,7 +565,7 @@ describe('Klar, and Klar lifted by a lay (Q-26)', () => {
       turn: 1,
     });
     let next = act(state, { type: 'lägg-på', card: c('7', 'hearts'), player: 1, plats: 0 }).state;
-    next = act(next, { type: 'ta-upp', card: c('7', 'clubs'), plats: 0 }).state;
+    next = act(next, { type: 'ta-upp', card: c('7', 'hearts'), plats: 0 }).state;
     next = act(next, { type: 'byt', card: c('5', 'hearts'), plats: 1 }).state;
     expect(next.förberedelse!.klar).toEqual([true, false]);
   });
