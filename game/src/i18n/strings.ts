@@ -6,6 +6,8 @@
  * draw pile, and Skitgubbe left untranslated.
  */
 
+import type { Rank } from '../engine/cards';
+
 export type Language = 'sv' | 'en';
 
 export const LANGUAGES: Language[] = ['sv', 'en'];
@@ -176,3 +178,19 @@ export function translator(language: Language): Translate {
 }
 
 export type StringKey = Key;
+
+/** How a rank is named in a sentence: "en 7:a" / "a 7", "7:a" / "7", "din 7:a" / "your 7" (H-2). */
+export type RankForm = 'a' | 'bare' | 'your';
+
+export function rankWord(language: Language, rank: Rank, form: RankForm): string {
+  void language;
+  void rank;
+  void form;
+  throw new Error('S-016.6: not implemented');
+}
+
+/**
+ * The five rules of förberedelserundan, word for word from the rules page
+ * (`prep.rule1` to `prep.rule5`) with its markup removed (B-2).
+ */
+export const PREP_RULES: Record<Language, readonly string[]> = { sv: [], en: [] };

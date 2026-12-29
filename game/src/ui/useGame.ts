@@ -5,6 +5,7 @@ import { GameEvent, Move, applyMove, legalMoves } from '../engine/moves';
 import { GameState, createGame, gameIsOver, playerById } from '../engine/state';
 import { toPlayerView } from '../engine/view';
 import { clearGame, saveGame } from '../storage';
+import type { ForberedelseController, PrepAction } from './useForberedelse';
 
 export const HUMAN: number = 0;
 
@@ -188,5 +189,9 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
     turnSelectedDolt,
     commit,
     reset,
+    /** S-016.6: the round's controller while förberedelserundan or its end card lasts; stub until implemented. */
+    prep: null as ForberedelseController | null,
+    /** S-016.6, G-3: the end of the round, repeated as a banner once play begins; stub until implemented. */
+    startBanner: null as PrepAction | null,
   };
 }
