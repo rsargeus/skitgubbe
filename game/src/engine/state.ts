@@ -8,13 +8,48 @@ export type Player = {
   name: string;
   isBot: boolean;
   hand: Card[];
+  /**
+   * Every öppet bordskort the player has, ordered by plats: all of plats 0's
+   * cards first, then plats 1's, then plats 2's. Play reads this flat list.
+   */
   öppnaBordskort: Card[];
+  /** The plats (0 to 2) each card in öppnaBordskort lies on. Same length, same order. */
+  platsOfÖppna: number[];
   doldaBordskort: Card[];
+  /** The plats (0 to 2) each card in doldaBordskort lies under. Same length, same order. */
+  platsOfDolda: number[];
   /** Set when the player has played every card in all three zones. */
   finishedAt: number | null;
 };
 
+/** Before play: förberedelserundan. Then play, until a skitgubbe is crowned. */
+export type Phase = 'förberedelserundan' | 'play';
+
+/** A hand card laid on an opponent's plats during förberedelserundan. Public. */
+export type Lay = { from: PlayerId; to: PlayerId; plats: number; card: Card };
+
+/** A card that left a plats for its owner's hand during förberedelserundan. Public (F-8). */
+export type TakenUp = { player: PlayerId; plats: number; card: Card };
+
+/**
+ * The bookkeeping of förberedelserundan. Kept after the round ends, so the
+ * record of who took which card up stays available during play.
+ */
+export type Förberedelse = {
+  /** Indexed by PlayerId: pressed Klar, and nobody has laid a card on them since. */
+  klar: boolean[];
+  /** Actions (not counting Klar) the player whose turn it is has made this turn. */
+  actionsThisTurn: number;
+  /** Every lay on an opponent this round, in order. Never the card drawn after it. */
+  lays: Lay[];
+  /** Every card taken from a plats into a hand, by take-up or by swap, in order. */
+  takenUp: TakenUp[];
+};
+
 export type GameState = {
+  phase: Phase;
+  /** Null when the game was created without förberedelserundan. */
+  förberedelse: Förberedelse | null;
   players: Player[];
   högen: Card[];
   dragstapeln: Card[];
@@ -38,9 +73,19 @@ export type DealOptions = {
   /** Index into playerNames of the one human. Everyone else is a bot. */
   humanIndex?: number;
   seed?: number;
+  /**
+   * Start in förberedelserundan. Off by default until the UI supports it
+   * (S-016.6); off, the game starts in play exactly as before.
+   */
+  förberedelserundan?: boolean;
 };
 
-export function createGame({ playerNames, humanIndex = 0, seed = Date.now() }: DealOptions): GameState {
+export function createGame({
+  playerNames,
+  humanIndex = 0,
+  seed = Date.now(),
+  förberedelserundan = false,
+}: DealOptions): GameState {
   if (playerNames.length < 2 || playerNames.length > 6) {
     throw new Error(`Skitgubbe is for 2 to 6 players, got ${playerNames.length}`);
   }
@@ -54,7 +99,9 @@ export function createGame({ playerNames, humanIndex = 0, seed = Date.now() }: D
     isBot: id !== humanIndex,
     hand: [],
     öppnaBordskort: [],
+    platsOfÖppna: [0, 1, 2],
     doldaBordskort: [],
+    platsOfDolda: [0, 1, 2],
     finishedAt: null,
   }));
 
@@ -69,13 +116,20 @@ export function createGame({ playerNames, humanIndex = 0, seed = Date.now() }: D
     for (const player of players) player.hand.push(deck.pop()!);
   }
 
+  const hasHuman = humanIndex >= 0 && humanIndex < players.length;
+
   return {
+    phase: förberedelserundan ? 'förberedelserundan' : 'play',
+    förberedelse: förberedelserundan
+      ? { klar: players.map(() => false), actionsThisTurn: 0, lays: [], takenUp: [] }
+      : null,
     players,
     högen: [],
     dragstapeln: deck,
     removed: [],
     seddaKort: [],
-    turn: startingPlayer(players),
+    // Förberedelserundan starts with the human (Q-15); play with the lowest hand.
+    turn: förberedelserundan ? (hasHuman ? humanIndex : 0) : startingPlayer(players),
     hasChansatThisTurn: false,
     finishOrder: [],
     seed,
@@ -102,6 +156,25 @@ export function startingPlayer(players: Player[]): PlayerId {
   });
 
   return ranked[0].id;
+}
+
+/** One plats as the engine sees it, the dolt bordskort included. Never give this to a bot. */
+export type Plats = { öppna: Card[]; dolt: Card | null };
+
+/** A player's three platser, built from the flat lists. */
+export function platserOf(player: Player): Plats[] {
+  const platser: Plats[] = Array.from({ length: TABLE_SIZE }, () => ({ öppna: [], dolt: null }));
+  player.öppnaBordskort.forEach((card, i) => platser[player.platsOfÖppna[i]].öppna.push(card));
+  player.doldaBordskort.forEach((card, i) => {
+    platser[player.platsOfDolda[i]].dolt = card;
+  });
+  return platser;
+}
+
+/** Write a player's öppna bordskort back from their platser, keeping the flat list in plats order. */
+export function setÖppnaFromPlatser(player: Player, öppna: Card[][]): void {
+  player.öppnaBordskort = öppna.flat();
+  player.platsOfÖppna = öppna.flatMap((cards, plats) => cards.map(() => plats));
 }
 
 export function playerById(state: GameState, id: PlayerId): Player {

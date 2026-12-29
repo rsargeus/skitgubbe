@@ -1,3 +1,4 @@
+import { restoreGame } from './engine/saved';
 import { GameState } from './engine/state';
 import { BotLevel } from './bots/bot';
 import { Language } from './i18n/strings';
@@ -47,10 +48,16 @@ function write(key: string, value: unknown): void {
   }
 }
 
+/**
+ * The saved game, migrated if it was saved by an older version, or null if
+ * there is none or it cannot be read as a game. See engine/saved.ts.
+ */
 export function loadGame(): SavedGame | null {
-  const saved = read<SavedGame>(GAME_KEY);
-  if (!saved?.state?.players?.length) return null;
-  return saved;
+  const saved = read<{ state?: unknown; level?: unknown }>(GAME_KEY);
+  const state = restoreGame(saved?.state);
+  if (!state) return null;
+  const level = [1, 2, 3, 4, 5].includes(saved?.level as number) ? (saved!.level as BotLevel) : DEFAULT_SETTINGS.level;
+  return { state, level };
 }
 
 export function saveGame(state: GameState, level: BotLevel): void {

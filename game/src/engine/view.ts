@@ -1,5 +1,6 @@
 import { Card } from './cards';
-import { GameState, PlayerId, activeZone, playerById } from './state';
+import { layCap } from './forberedelse';
+import { GameState, Lay, Phase, Player, PlayerId, TakenUp, activeZone, platserOf, playerById } from './state';
 
 /**
  * What one player is allowed to know.
@@ -9,19 +10,37 @@ import { GameState, PlayerId, activeZone, playerById } from './state';
  * order of dragstapeln — so a bot cannot cheat even by accident. See
  * docs/adr/0002-bots-see-a-playerview-never-the-game-state.md.
  */
+/** One plats as anyone at the table sees it: its open cards, and whether a dolt bordskort lies beneath. */
+export type PlatsView = { öppna: Card[]; harDoltBordskort: boolean };
+
+/** What everyone at the table can see of förberedelserundan. */
+export type FörberedelseView = {
+  /** Indexed by PlayerId. */
+  klar: boolean[];
+  lays: Lay[];
+  takenUp: TakenUp[];
+  /** Lays on others still allowed this round, for everyone together. */
+  laysLeft: number;
+};
+
 export type OpponentView = {
   id: PlayerId;
   name: string;
   handCount: number;
   öppnaBordskort: Card[];
+  platser: PlatsView[];
   doldaBordskortCount: number;
   finished: boolean;
 };
 
 export type PlayerView = {
+  phase: Phase;
+  /** Null when the game has no förberedelserundan. Kept after the round ends. */
+  förberedelse: FörberedelseView | null;
   me: PlayerId;
   hand: Card[];
   öppnaBordskort: Card[];
+  platser: PlatsView[];
   doldaBordskortCount: number;
   activeZone: 'hand' | 'öppna' | 'dolda' | 'done';
   opponents: OpponentView[];
@@ -33,13 +52,32 @@ export type PlayerView = {
   isMyTurn: boolean;
 };
 
+/** A player's platser as anyone sees them: the open cards, and only whether a dolt bordskort is there. */
+function platserView(player: Player): PlatsView[] {
+  return platserOf(player).map((plats) => ({ öppna: [...plats.öppna], harDoltBordskort: plats.dolt !== null }));
+}
+
+function förberedelseView(state: GameState): FörberedelseView | null {
+  const round = state.förberedelse;
+  if (!round) return null;
+  return {
+    klar: [...round.klar],
+    lays: round.lays.map((lay) => ({ ...lay, card: { ...lay.card } })),
+    takenUp: round.takenUp.map((t) => ({ ...t, card: { ...t.card } })),
+    laysLeft: Math.max(0, layCap(state) - round.lays.length),
+  };
+}
+
 export function toPlayerView(state: GameState, id: PlayerId): PlayerView {
   const me = playerById(state, id);
 
   return {
+    phase: state.phase,
+    förberedelse: förberedelseView(state),
     me: id,
     hand: [...me.hand],
     öppnaBordskort: [...me.öppnaBordskort],
+    platser: platserView(me),
     doldaBordskortCount: me.doldaBordskort.length,
     activeZone: activeZone(me),
     opponents: state.players
@@ -49,6 +87,7 @@ export function toPlayerView(state: GameState, id: PlayerId): PlayerView {
         name: p.name,
         handCount: p.hand.length,
         öppnaBordskort: [...p.öppnaBordskort],
+        platser: platserView(p),
         doldaBordskortCount: p.doldaBordskort.length,
         finished: p.finishedAt !== null,
       })),

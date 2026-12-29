@@ -9,12 +9,15 @@ const card = (rank: Rank, suit: Card['suit'] = 'spades'): Card => ({ rank, suit 
 /** A PlayerView written by hand: exactly what the bot is allowed to know. */
 function view(overrides: Partial<PlayerView> = {}): PlayerView {
   return {
+    phase: 'play',
+    förberedelse: null,
     me: 1,
     hand: [],
     öppnaBordskort: [],
+    platser: [],
     doldaBordskortCount: 3,
     activeZone: 'hand',
-    opponents: [{ id: 0, name: 'Du', handCount: 3, öppnaBordskort: [], doldaBordskortCount: 3, finished: false }],
+    opponents: [{ id: 0, name: 'Du', handCount: 3, öppnaBordskort: [], platser: [], doldaBordskortCount: 3, finished: false }],
     högen: [],
     dragstapelnCount: 10,
     seddaKort: [],
@@ -173,7 +176,7 @@ describe('going round in circles (B-005)', () => {
     return view({
       högen: [card('6', 'spades')],
       dragstapelnCount: 0,
-      opponents: [{ id: 0, name: 'P0', handCount: 8, öppnaBordskort: [], doldaBordskortCount: 3, finished: false }],
+      opponents: [{ id: 0, name: 'P0', handCount: 8, öppnaBordskort: [], platser: [], doldaBordskortCount: 3, finished: false }],
       ...overrides,
     });
   }

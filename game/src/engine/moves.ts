@@ -46,8 +46,16 @@ function clone(state: GameState): GameState {
       ...p,
       hand: [...p.hand],
       öppnaBordskort: [...p.öppnaBordskort],
+      platsOfÖppna: [...p.platsOfÖppna],
       doldaBordskort: [...p.doldaBordskort],
+      platsOfDolda: [...p.platsOfDolda],
     })),
+    förberedelse: state.förberedelse && {
+      ...state.förberedelse,
+      klar: [...state.förberedelse.klar],
+      lays: [...state.förberedelse.lays],
+      takenUp: [...state.förberedelse.takenUp],
+    },
     högen: [...state.högen],
     dragstapeln: [...state.dragstapeln],
     removed: [...state.removed],
@@ -100,6 +108,8 @@ export function canChansa(state: GameState, id: PlayerId): boolean {
 }
 
 export function legalMoves(state: GameState, id: PlayerId): Move[] {
+  // No move of play until förberedelserundan is over.
+  if (state.phase !== 'play') return [];
   const player = playerById(state, id);
   const zone = activeZone(player);
   const moves: Move[] = [];
@@ -124,6 +134,7 @@ export function legalMoves(state: GameState, id: PlayerId): Move[] {
 }
 
 export function applyMove(state: GameState, move: Move): MoveResult {
+  if (state.phase !== 'play') throw new Error('Play has not started: förberedelserundan is not over');
   const next = clone(state);
   const events: GameEvent[] = [];
   const player = playerById(next, next.turn);
@@ -158,10 +169,16 @@ function playCards(state: GameState, player: Player, move: { rank: Rank; count: 
   if (picked.length !== move.count) throw new Error(`Cannot play ${move.count}×${move.rank} from ${zone}`);
   if (!canPlayOn(state.högen, move.rank)) throw new Error(`${move.rank} cannot be played on this högen`);
 
+  // From the table, cards come off in list order, which is plats order: the
+  // lowest plats first.
   const pickedIds = new Set(picked.map(cardId));
-  const remaining = source.filter((c) => !pickedIds.has(cardId(c)));
-  if (zone === 'hand') player.hand = remaining;
-  else player.öppnaBordskort = remaining;
+  const keep = source.map((c) => !pickedIds.has(cardId(c)));
+  if (zone === 'hand') {
+    player.hand = player.hand.filter((_, i) => keep[i]);
+  } else {
+    player.öppnaBordskort = player.öppnaBordskort.filter((_, i) => keep[i]);
+    player.platsOfÖppna = player.platsOfÖppna.filter((_, i) => keep[i]);
+  }
 
   state.högen.push(...picked);
   state.seddaKort.push(...picked);
@@ -177,6 +194,7 @@ function vändDoltBordskort(state: GameState, player: Player, index: number, eve
   const card = player.doldaBordskort[index];
   if (!card) throw new Error(`No dolt bordskort at ${index}`);
   player.doldaBordskort = player.doldaBordskort.filter((_, i) => i !== index);
+  player.platsOfDolda = player.platsOfDolda.filter((_, i) => i !== index);
   state.seddaKort.push(card);
 
   const lastCard = player.hand.length === 0 && player.öppnaBordskort.length === 0 && player.doldaBordskort.length === 0;
