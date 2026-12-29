@@ -29,11 +29,7 @@ Words: Swedish `plats`/`platser`, English "spot"/"spots"; Swedish `Klar`, Englis
 ## B. Before the first move
 
 - **B-1** (design note) Before the first move, the screen names `förberedelserundan` in its heading and says in one line what the player may do, in the rules page's words: swap with your `platser`, lay a same-rank hand card on an opponent's `plats`, the bots move at the same time (Q-30), press Klar when satisfied.
-- **B-2** A visible link, "Vad får jag göra?" / "What may I do?", opens the five rules from the rules page's Förberedelserundan section (`prep.rule1` to `prep.rule5`), word for word, with rules 1 and 3 in the wording **proposed** for Q-31, which the product owner has not approved yet:
-  - rule 1: "… eller lägg ett handkort av samma valör ovanpå ett av dina egna, eller vilket kort som helst på en tom plats – då fyller du på handen till 3 från stapeln. När du är klar ska varje plats ha minst ett kort.";
-  - rule 3: "Alla får ta upp kort från sina platser till handen, även det sista – men när man är klar ska varje plats ha minst ett kort."
-
-  Once the wording is approved and on the rules page, the prototype's text must match the page word for word. No tooltip carries any rule or reason (B-008).
+- **B-2** A visible link, "Vad får jag göra?" / "What may I do?", opens the five rules from the rules page's Förberedelserundan section (`prep.rule1` to `prep.rule5`), word for word, with rules 1 and 3 in the wording the product owner approved for Q-31. Test: each rule's text, Swedish and English, equals the rules page's `prep.rule1` to `prep.rule5` with markup removed. No tooltip carries any rule or reason (B-008).
 - **B-3** After the first move, the one-line explanation folds away and only the link remains. **[ux]**
 
 ## C. The human's moves
