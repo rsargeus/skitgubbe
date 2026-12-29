@@ -17,6 +17,10 @@ type Props = {
   dimmed?: boolean;
   onClick?: () => void;
   style?: React.CSSProperties;
+  /** More classes, for a card on a plats or in förberedelserundan's hand. */
+  className?: string;
+  /** A small label on the card, such as "Ny" on a card just drawn (C-8). */
+  tag?: string | null;
 };
 
 /**
@@ -24,12 +28,13 @@ type Props = {
  * work at 40px in an opponent's row and at 180px when it is lifted up for a
  * reveal. See docs/adr/0003.
  */
-export function CardView({ card, faceDown, size = 'medium', selected, dimmed, onClick, style }: Props) {
+export function CardView({ card, faceDown, size = 'medium', selected, dimmed, onClick, style, className, tag }: Props) {
   const classes = ['card', `card-${size}`];
   if (faceDown || !card) classes.push('card-back');
   if (selected) classes.push('card-selected');
   if (dimmed) classes.push('card-dimmed');
   if (onClick) classes.push('card-clickable');
+  if (className) classes.push(className);
 
   if (faceDown || !card) {
     return <div className={classes.join(' ')} style={style} onClick={onClick} aria-hidden />;
@@ -51,6 +56,7 @@ export function CardView({ card, faceDown, size = 'medium', selected, dimmed, on
         <span className="card-suit">{SUIT_SYMBOL[card.suit]}</span>
       </span>
       <span className="card-centre">{SUIT_SYMBOL[card.suit]}</span>
+      {tag && <span className="new-tag">{tag}</span>}
     </div>
   );
 }

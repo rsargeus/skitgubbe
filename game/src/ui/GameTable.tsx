@@ -1,11 +1,15 @@
 import { cardId } from '../engine/cards';
-import { gameIsOver, playerById } from '../engine/state';
+import { gameIsOver, platserOf, playerById } from '../engine/state';
+import { toPlayerView } from '../engine/view';
 import { Translate } from '../i18n/strings';
 import { CardView } from './CardView';
 import { CARD_WIDTH, handLayout } from './handLayout';
 import { sortHandForDisplay } from './handOrder';
 import { useElementWidth } from './useElementWidth';
 import { describeEvents } from './eventText';
+import { endSummary, textContext } from './forberedelseText';
+import { OpponentPanel } from './OpponentPanel';
+import { PlatsView } from './PlatsView';
 import { GameController, HUMAN } from './useGame';
 
 type Props = {
@@ -19,8 +23,17 @@ export function GameTable({ game, t, skipAnimations, onToggleSkip }: Props) {
   const [handRef, handWidth] = useElementWidth();
   const { state, selection, selectedCards, canPlaySelection, myMoves, isMyTurn, reveal } = game;
   const me = playerById(state, HUMAN);
-  const opponents = state.players.filter((p) => p.id !== HUMAN);
   const status = describeEvents(game.lastEvents, state, t);
+  // The bots' rows as anyone at the table sees them (B-019).
+  const view = toPlayerView(state, HUMAN);
+  const myPlatser = platserOf(me);
+
+  // G-3: play begins after förberedelserundan; the end of the round is repeated until the first move.
+  const start = game.startBanner ? endSummary(game.startBanner.events, game.startBanner.before, game.startBanner.after, textContext(t)) : null;
+  const starterLine = () => {
+    if (state.turn === HUMAN) return t('prep.playStatusYou');
+    return t('prep.playStatusBot', { bot: playerById(state, state.turn).name });
+  };
 
   const canTake = myMoves.some((m) => m.type === 'ta-högen');
   const canChansa = myMoves.some((m) => m.type === 'chansa');
@@ -40,28 +53,25 @@ export function GameTable({ game, t, skipAnimations, onToggleSkip }: Props) {
 
   return (
     <div className="screen table-screen">
-      <div className="opponents">
-        {opponents.map((opponent) => (
-          <div key={opponent.id} className={`opponent ${state.turn === opponent.id ? 'opponent-active' : ''}`}>
-            <div className="opponent-name">
-              {opponent.name}
-              {opponent.finishedAt !== null && <span className="badge">✓</span>}
-            </div>
-            <div className="opponent-cards">
-              <div className="opponent-hand" aria-label={`${opponent.hand.length}`}>
-                <CardView faceDown size="tiny" />
-                <span className="count">{opponent.hand.length}</span>
-              </div>
-              <div className="opponent-table">
-                {opponent.öppnaBordskort.map((card) => (
-                  <CardView key={cardId(card)} card={card} size="tiny" />
-                ))}
-                {Array.from({ length: opponent.doldaBordskort.length }, (_, i) => (
-                  <CardView key={`dolt-${i}`} faceDown size="tiny" />
-                ))}
-              </div>
-            </div>
+      {start && (
+        <>
+          <h1 className="play-title">{t('prep.playTitle')}</h1>
+          <div className="banner" role="status">
+            <strong>{t('prep.endTitle')}</strong>
+            {start.refill && <p>{start.refill}</p>}
+            <p>{start.starter}</p>
           </div>
+        </>
+      )}
+
+      <div className="opponents">
+        {view.opponents.map((opponent) => (
+          <OpponentPanel
+            key={opponent.id}
+            opponent={opponent}
+            active={state.turn === opponent.id}
+            handLabel={t('prep.handCount', { name: opponent.name, n: opponent.handCount })}
+          />
         ))}
       </div>
 
@@ -102,33 +112,32 @@ export function GameTable({ game, t, skipAnimations, onToggleSkip }: Props) {
       </div>
 
       <div className="status">
-        {status ?? (isMyTurn ? t('hint.yourTurn') : t('hint.waiting', { name: playerById(state, state.turn).name }))}
+        {status ??
+          (start
+            ? starterLine()
+            : isMyTurn
+              ? t('hint.yourTurn')
+              : t('hint.waiting', { name: playerById(state, state.turn).name }))}
       </div>
 
       <div className="me">
-        <div className="my-table">
-          {me.öppnaBordskort.map((card) => (
-            <div key={cardId(card)} className="table-stack">
-              <CardView faceDown size="small" style={{ position: 'absolute', top: 12, left: 0 }} />
-              <CardView
-                card={card}
-                size="small"
-                selected={selection?.zone === 'öppna' && selection.ids.includes(cardId(card))}
-                dimmed={me.hand.length > 0}
-                onClick={me.hand.length === 0 && isMyTurn ? () => game.toggleCard('öppna', card) : undefined}
-              />
-            </div>
-          ))}
-          {Array.from({ length: me.doldaBordskort.length }, (_, index) => {
-            const uncovered = index >= me.öppnaBordskort.length;
-            if (!uncovered) return null;
+        <div className="my-platser platser" data-zone="my-platser">
+          {myPlatser.map((plats, p) => {
+            // The dolt bordskort under this plats, by its index in the engine's list (vänd).
+            const doltIndex = me.platsOfDolda.indexOf(p);
+            const uncovered = plats.öppna.length === 0 && plats.dolt !== null;
             return (
-              <div key={`my-dolt-${index}`} className="table-stack">
-                <CardView
-                  faceDown
+              <div key={p} className="plats-column" data-plats={p}>
+                <PlatsView
+                  plats={{ öppna: plats.öppna, harDoltBordskort: plats.dolt !== null }}
                   size="small"
-                  selected={game.selectedDoltIndex === index}
-                  onClick={inDolda && isMyTurn ? () => game.selectDolt(index) : undefined}
+                  selected={selection?.zone === 'öppna' ? selection.ids : []}
+                  dimCards={me.hand.length > 0}
+                  onCardClick={
+                    me.hand.length === 0 && isMyTurn ? (i) => game.toggleCard('öppna', plats.öppna[i]) : undefined
+                  }
+                  doltSelected={uncovered && game.selectedDoltIndex === doltIndex}
+                  onDoltClick={uncovered && inDolda && isMyTurn ? () => game.selectDolt(doltIndex) : undefined}
                 />
               </div>
             );

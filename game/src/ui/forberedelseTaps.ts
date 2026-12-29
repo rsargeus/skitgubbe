@@ -6,10 +6,11 @@
  * file only maps two taps onto one of those moves, and when there is none,
  * says why (D-4). Pure, so every criterion of sections C and D is tested here.
  */
-import { Card, Rank } from '../engine/cards';
+import { Card, Rank, cardId } from '../engine/cards';
 import { FörberedelseMove } from '../engine/forberedelse';
-import { PlayerId } from '../engine/state';
+import { HAND_SIZE, PlayerId } from '../engine/state';
 import { PlayerView } from '../engine/view';
+import { förberedelseMovesForView } from '../engine/viewMoves';
 
 /** Tap, then tap: a hand card first, or one of the human's own platser first. */
 export type PrepSelection = { zone: 'hand'; card: Card } | { zone: 'plats'; plats: number } | null;
@@ -64,11 +65,108 @@ export type TapOutcome =
   | { type: 'confirm'; move: LayOnOpponent }
   | { type: 'refuse'; refusal: Refusal; shake: ShakeTarget | null };
 
+const sameCard = (a: Card, b: Card) => a.rank === b.rank && a.suit === b.suit;
+
+function sameMove(a: FörberedelseMove, b: FörberedelseMove): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === 'klar') return true;
+  if (a.type === 'lägg-på' && b.type === 'lägg-på') {
+    return sameCard(a.card, b.card) && a.player === b.player && a.plats === b.plats;
+  }
+  if ((a.type === 'byt' || a.type === 'ta-upp') && (b.type === 'byt' || b.type === 'ta-upp')) {
+    return sameCard(a.card, b.card) && a.plats === b.plats;
+  }
+  return false;
+}
+
+const refuse = (refusal: Refusal, shake: ShakeTarget | null = null): TapOutcome => ({ type: 'refuse', refusal, shake });
+const select = (selection: PrepSelection): TapOutcome => ({ type: 'select', selection });
+
+/** The hand after laying one card on a plats that is not empty, and drawing up to 3. */
+function tooFewLeft(view: PlayerView): Refusal {
+  const left = view.hand.length - 1;
+  const handAfter = left + Math.min(Math.max(0, HAND_SIZE - left), view.dragstapelnCount);
+  const empty = view.platser.filter((p) => p.öppna.length === 0).length;
+  return { type: 'too-few-left', handAfter, empty, dragstapelnCount: view.dragstapelnCount };
+}
+
 export function resolveTap(view: PlayerView, selection: PrepSelection, tap: PrepTap): TapOutcome {
-  void view;
-  void selection;
-  void tap;
-  throw new Error('S-016.6: not implemented');
+  const round = view.förberedelse;
+  if (view.phase !== 'förberedelserundan' || !round) return refuse({ type: 'over' });
+  if (round.klar[view.me]) return refuse({ type: 'is-klar' });
+
+  const legal = förberedelseMovesForView(view);
+  const isLegal = (move: FörberedelseMove) => legal.some((m) => sameMove(m, move));
+  // A hand card that is no longer in the hand is no selection at all.
+  if (selection?.zone === 'hand') {
+    const held = selection.card;
+    if (!view.hand.some((c) => sameCard(c, held))) selection = null;
+  }
+
+  switch (tap.type) {
+    case 'klar':
+      return isLegal({ type: 'klar' }) ? { type: 'moves', moves: [{ type: 'klar' }] } : refuse({ type: 'klar-blocked' });
+
+    case 'take-up': {
+      const öppna = view.platser[tap.plats].öppna;
+      if (öppna.length === 0) return select(selection);
+      // Q-31: the extras, top first; a single card is the last one.
+      const cards = öppna.length > 1 ? öppna.slice(1).reverse() : [öppna[0]];
+      return { type: 'moves', moves: cards.map((card) => ({ type: 'ta-upp', card, plats: tap.plats })) };
+    }
+
+    case 'hand': {
+      if (selection?.zone === 'plats') {
+        const plats = selection.plats;
+        const öppna = view.platser[plats].öppna;
+        const shake: ShakeTarget = { zone: 'own', plats };
+        if (öppna.length > 1) return refuse({ type: 'multi-unselected', count: öppna.length }, shake);
+        // Plats first always swaps (design choice 5); an empty plats takes any card (Q-31).
+        const move: FörberedelseMove =
+          öppna.length === 0
+            ? { type: 'lägg-på', card: tap.card, player: view.me, plats }
+            : { type: 'byt', card: tap.card, plats };
+        return isLegal(move) ? { type: 'moves', moves: [move] } : refuse(tooFewLeft(view), shake);
+      }
+      if (selection?.zone === 'hand' && sameCard(selection.card, tap.card)) return select(null);
+      return select({ zone: 'hand', card: tap.card });
+    }
+
+    case 'own': {
+      const plats = tap.plats;
+      const öppna = view.platser[plats].öppna;
+      const shake: ShakeTarget = { zone: 'own', plats };
+      if (selection?.zone === 'hand') {
+        const card = selection.card;
+        // Hand first on a same-rank plats means lay on, never swap (design choice 5).
+        if (öppna.length === 0 || öppna[0].rank === card.rank) {
+          const move: FörberedelseMove = { type: 'lägg-på', card, player: view.me, plats };
+          return isLegal(move) ? { type: 'moves', moves: [move] } : refuse(tooFewLeft(view), shake);
+        }
+        if (öppna.length === 1) return { type: 'moves', moves: [{ type: 'byt', card, plats }] };
+        return refuse({ type: 'multi', count: öppna.length }, shake);
+      }
+      if (selection?.zone === 'plats' && selection.plats === plats) return select(null);
+      if (öppna.length > 1) return refuse({ type: 'multi-unselected', count: öppna.length }, shake);
+      return select({ zone: 'plats', plats });
+    }
+
+    case 'opponent': {
+      const shake: ShakeTarget = { zone: 'opponent', player: tap.player, plats: tap.plats };
+      if (selection?.zone === 'plats') return refuse({ type: 'own-only' }, shake);
+      if (!selection) return refuse({ type: 'pick-first', player: tap.player }, shake);
+      const opponent = view.opponents.find((o) => o.id === tap.player);
+      const öppna = opponent?.platser[tap.plats]?.öppna ?? [];
+      const card = selection.card;
+      if (öppna.length === 0) return refuse({ type: 'opponent-empty', player: tap.player }, shake);
+      if (öppna[0].rank !== card.rank) {
+        return refuse({ type: 'rank', card, player: tap.player, rank: öppna[0].rank }, shake);
+      }
+      const move = { type: 'lägg-på' as const, card, player: tap.player, plats: tap.plats };
+      if (!isLegal(move)) return refuse(round.laysLeft <= 0 ? { type: 'cap-reached' } : tooFewLeft(view), shake);
+      return firstLayConfirmed(view) ? { type: 'moves', moves: [move] } : { type: 'confirm', move };
+    }
+  }
 }
 
 /** How an own plats answers the current selection (D-1): the chip it carries, or null when it is not a target. */
@@ -83,10 +181,35 @@ export type PrepTargets = {
   hand: boolean;
 };
 
+/** The targets are exactly the taps that would make a move or ask (D-1), so they are worked out by tapping. */
 export function prepTargets(view: PlayerView, selection: PrepSelection): PrepTargets {
-  void view;
-  void selection;
-  throw new Error('S-016.6: not implemented');
+  const none: PrepTargets = {
+    own: view.platser.map(() => null),
+    opponents: Object.fromEntries(view.opponents.map((o) => [o.id, o.platser.map(() => false)])),
+    hand: false,
+  };
+  const active = view.phase === 'förberedelserundan' && view.förberedelse && !view.förberedelse.klar[view.me];
+  if (!active || !selection) return none;
+  if (selection.zone === 'plats') return { ...none, hand: true };
+
+  return {
+    own: view.platser.map((p, plats) => {
+      const outcome = resolveTap(view, selection, { type: 'own', plats });
+      if (outcome.type !== 'moves') return null;
+      if (p.öppna.length === 0) return 'here';
+      return outcome.moves[0].type === 'byt' ? 'swap' : 'lay';
+    }),
+    opponents: Object.fromEntries(
+      view.opponents.map((o) => [
+        o.id,
+        o.platser.map((_, plats) => {
+          const outcome = resolveTap(view, selection, { type: 'opponent', player: o.id, plats });
+          return outcome.type === 'moves' || outcome.type === 'confirm';
+        }),
+      ]),
+    ),
+    hand: false,
+  };
 }
 
 /**
@@ -95,8 +218,7 @@ export function prepTargets(view: PlayerView, selection: PrepSelection): PrepTar
  * survives a reload.
  */
 export function firstLayConfirmed(view: PlayerView): boolean {
-  void view;
-  throw new Error('S-016.6: not implemented');
+  return (view.förberedelse?.lays ?? []).some((lay) => lay.from === view.me);
 }
 
 /**
@@ -104,8 +226,15 @@ export function firstLayConfirmed(view: PlayerView): boolean {
  * record. Null where no bot's card is still on the plats.
  */
 export function fromBotTags(view: PlayerView): (PlayerId | null)[] {
-  void view;
-  throw new Error('S-016.6: not implemented');
+  const lays = view.förberedelse?.lays ?? [];
+  return view.platser.map((p, plats) => {
+    for (let i = lays.length - 1; i >= 0; i--) {
+      const lay = lays[i];
+      if (lay.to !== view.me || lay.from === view.me || lay.plats !== plats) continue;
+      if (p.öppna.some((c) => cardId(c) === cardId(lay.card))) return lay.from;
+    }
+    return null;
+  });
 }
 
 /**
@@ -116,7 +245,11 @@ export function selectionAfterBotMove(
   selection: PrepSelection,
   view: PlayerView,
 ): { selection: PrepSelection; lost: boolean } {
-  void selection;
-  void view;
-  throw new Error('S-016.6: not implemented');
+  if (selection?.zone === 'plats' && view.platser[selection.plats].öppna.length > 1) {
+    return { selection: null, lost: true };
+  }
+  if (selection?.zone === 'hand' && !view.hand.some((c) => sameCard(c, selection.card))) {
+    return { selection: null, lost: false };
+  }
+  return { selection, lost: false };
 }

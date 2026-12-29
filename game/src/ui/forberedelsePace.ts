@@ -48,20 +48,28 @@ export type BotClocks = {
   fast: boolean;
 };
 
+
+const scale = (fast: boolean) => (fast ? PACE.fast : 1);
+
+/** One bot's think between two of its actions: PACE.min to PACE.max, at random. */
+const think = (rand: () => number, fast: boolean) => (PACE.min + rand() * (PACE.max - PACE.min)) * scale(fast);
+
 /** Every bot's first action: its slot in PACE.first plus up to PACE.jitter, scaled when fast. */
 export function startClocks(botIds: number[], now: number, rand: () => number, fast: boolean): BotClocks {
-  void botIds;
-  void now;
-  void rand;
-  void fast;
-  throw new Error('S-016.6: not implemented');
+  const next: Record<number, number> = {};
+  botIds.forEach((id, i) => {
+    const slot = PACE.first[Math.min(i, PACE.first.length - 1)];
+    next[id] = now + (slot + rand() * PACE.jitter) * scale(fast);
+  });
+  return { next, lastActionAt: -Infinity, holdUntil: 0, fast };
 }
 
 /** The bot that acts next among `waiting`, and when, honouring the gap and the hold. Null if none is waiting. */
 export function nextDue(clocks: BotClocks, waiting: number[]): { bot: number; at: number } | null {
-  void clocks;
-  void waiting;
-  throw new Error('S-016.6: not implemented');
+  if (waiting.length === 0) return null;
+  const bot = waiting.reduce((a, b) => ((clocks.next[b] ?? 0) < (clocks.next[a] ?? 0) ? b : a));
+  const at = Math.max(clocks.next[bot] ?? 0, clocks.lastActionAt + PACE.gap * scale(clocks.fast), clocks.holdUntil);
+  return { bot, at };
 }
 
 /** After `bot` acted at `now`: its next think, and the hold if it laid on the human. */
@@ -72,12 +80,14 @@ export function afterBotAction(
   rand: () => number,
   laidOnHuman: boolean,
 ): BotClocks {
-  void clocks;
-  void bot;
-  void now;
-  void rand;
-  void laidOnHuman;
-  throw new Error('S-016.6: not implemented');
+  return {
+    ...clocks,
+    next: { ...clocks.next, [bot]: now + think(rand, clocks.fast) },
+    lastActionAt: now,
+    holdUntil: laidOnHuman
+      ? Math.max(clocks.holdUntil, now + PACE.afterLayOnHuman * scale(clocks.fast))
+      : clocks.holdUntil,
+  };
 }
 
 /**
@@ -85,30 +95,26 @@ export function afterBotAction(
  * its Klar was lifted, and for every bot when the human presses Klar.
  */
 export function wakeBot(clocks: BotClocks, bot: number, now: number, rand: () => number): BotClocks {
-  void clocks;
-  void bot;
-  void now;
-  void rand;
-  throw new Error('S-016.6: not implemented');
+  const at = Math.max(clocks.next[bot] ?? -Infinity, now + think(rand, clocks.fast));
+  return { ...clocks, next: { ...clocks.next, [bot]: at } };
 }
 
 /** A bot that was due while the table was blocked tries again shortly. */
 export function deferBot(clocks: BotClocks, bot: number, now: number): BotClocks {
-  void clocks;
-  void bot;
-  void now;
-  throw new Error('S-016.6: not implemented');
+  return { ...clocks, next: { ...clocks.next, [bot]: now + PACE.blockedRetry * scale(clocks.fast) } };
 }
 
 /** Switch "Hoppa över animationer": the time left on every clock, and the hold, rescaled (F-4). */
 export function setFast(clocks: BotClocks, fast: boolean, now: number): BotClocks {
-  void clocks;
-  void fast;
-  void now;
-  throw new Error('S-016.6: not implemented');
+  if (fast === clocks.fast) return clocks;
+  const factor = fast ? PACE.fast : 1 / PACE.fast;
+  const rescale = (at: number) => (at <= now ? at : now + (at - now) * factor);
+  const next: Record<number, number> = {};
+  for (const [id, at] of Object.entries(clocks.next)) next[Number(id)] = rescale(at);
+  return { ...clocks, next, holdUntil: rescale(clocks.holdUntil), fast };
 }
 
-/** What the runner needs from the game. The hook in useGame implements it. */
+/** What the runner needs from the game. The hook in useForberedelse implements it. */
 export type BotRunnerHost = {
   /** Bots that are not Klar while the round lasts; empty once it has ended. */
   waiting(): number[];
@@ -133,8 +139,62 @@ export function startBotRunner(
   botIds: number[],
   options: { rand: () => number; fast: boolean },
 ): BotRunner {
-  void host;
-  void botIds;
-  void options;
-  throw new Error('S-016.6: not implemented');
+  const { rand } = options;
+  let clocks = startClocks(botIds, Date.now(), rand, options.fast);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let stopped = false;
+
+  const clear = () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  };
+
+  const schedule = () => {
+    clear();
+    if (stopped) return;
+    const due = nextDue(clocks, host.waiting());
+    if (!due) return;
+    timer = setTimeout(tick, Math.max(0, due.at - Date.now()));
+  };
+
+  function tick() {
+    timer = null;
+    if (stopped) return;
+    const due = nextDue(clocks, host.waiting());
+    if (!due) return;
+    const now = Date.now();
+    if (due.at > now) {
+      schedule();
+      return;
+    }
+    if (host.blocked()) {
+      clocks = deferBot(clocks, due.bot, now);
+      schedule();
+      return;
+    }
+    const { laidOnHuman, woke } = host.act(due.bot);
+    const after = Date.now();
+    clocks = afterBotAction(clocks, due.bot, after, rand, laidOnHuman);
+    for (const bot of woke) clocks = wakeBot(clocks, bot, after, rand);
+    schedule();
+  }
+
+  schedule();
+
+  return {
+    poke: schedule,
+    wake(bots) {
+      const now = Date.now();
+      for (const bot of bots) clocks = wakeBot(clocks, bot, now, rand);
+      schedule();
+    },
+    setFast(fast) {
+      clocks = setFast(clocks, fast, Date.now());
+      schedule();
+    },
+    stop() {
+      stopped = true;
+      clear();
+    },
+  };
 }

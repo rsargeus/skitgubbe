@@ -5,7 +5,9 @@ import { GameEvent, Move, applyMove, legalMoves } from '../engine/moves';
 import { GameState, createGame, gameIsOver, playerById } from '../engine/state';
 import { toPlayerView } from '../engine/view';
 import { clearGame, saveGame } from '../storage';
-import type { ForberedelseController, PrepAction } from './useForberedelse';
+import { FörberedelseEvent, FörberedelseMove } from '../engine/forberedelse';
+import { applyPrepMove } from './forberedelseEngine';
+import { useForberedelse } from './useForberedelse';
 
 export const HUMAN: number = 0;
 
@@ -58,16 +60,58 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
   const [selection, setSelection] = useState<Selection | null>(null);
   const [selectedDoltIndex, setSelectedDoltIndex] = useState<number | null>(null);
   const timer = useRef<number | null>(null);
+  // The state as of the last applied move. Bots in förberedelserundan act between renders.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const [gameKey, setGameKey] = useState(0);
 
   const humanIsOut = playerById(state, HUMAN).finishedAt !== null;
   // Once the player is out there is nothing left to watch for: the rest of the
   // game plays itself out at speed so the skitgubbe is still crowned.
   const skip = skipAnimations || humanIsOut;
 
+  // Förberedelserundan: one player's moves, applied in order and saved (S-016.6).
+  const applyPrep = useCallback(
+    (player: number, moves: FörberedelseMove[]) => {
+      const before = stateRef.current;
+      let after = before;
+      const events: FörberedelseEvent[] = [];
+      try {
+        for (const move of moves) {
+          const result = applyPrepMove(after, player, move);
+          after = result.state;
+          events.push(...result.events);
+        }
+      } catch {
+        // The table changed under the move; the next tap is checked against it again.
+        return null;
+      }
+      stateRef.current = after;
+      setState(after);
+      saveGame(after, level);
+      return { events, before, after };
+    },
+    [level],
+  );
+
+  const { prep, startBanner, clearStartBanner } = useForberedelse({
+    state,
+    stateRef,
+    gameKey,
+    applyMoves: applyPrep,
+    level,
+    skip: skipAnimations,
+    human: HUMAN,
+  });
+  // Play waits while the end card of förberedelserundan is showing.
+  const prepEndShowing = prep?.end != null;
+
   const commit = useCallback(
     (move: Move) => {
+      clearStartBanner();
       setState((current) => {
         const { state: next, events } = applyMove(current, move);
+        stateRef.current = next;
         setLastEvents(events);
         setReveal(revealFrom(events));
         setSelection(null);
@@ -77,12 +121,12 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
         return next;
       });
     },
-    [level],
+    [level, clearStartBanner],
   );
 
   // Bots take their turns on a timer, so the player can follow what happened.
   useEffect(() => {
-    if (gameIsOver(state)) return;
+    if (gameIsOver(state) || state.phase !== 'play' || prepEndShowing) return;
     const current = playerById(state, state.turn);
     if (!current.isBot) return;
 
@@ -95,7 +139,7 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
     return () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
     };
-  }, [state, lastEvents, level, skip, commit]);
+  }, [state, lastEvents, level, skip, commit, prepEndShowing]);
 
   // Clear a reveal once it has been on screen long enough to read.
   useEffect(() => {
@@ -162,7 +206,9 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
 
   const reset = useCallback(
     (next: GameState) => {
+      stateRef.current = next;
       setState(next);
+      setGameKey((key) => key + 1);
       setLastEvents([]);
       setReveal(null);
       setSelection(null);
@@ -180,7 +226,7 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
     selectedCards,
     canPlaySelection,
     myMoves,
-    isMyTurn: state.turn === HUMAN && !gameIsOver(state),
+    isMyTurn: state.phase === 'play' && state.turn === HUMAN && !gameIsOver(state),
     humanIsOut,
     toggleCard,
     playSelection,
@@ -189,9 +235,9 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
     turnSelectedDolt,
     commit,
     reset,
-    /** S-016.6: the round's controller while förberedelserundan or its end card lasts; stub until implemented. */
-    prep: null as ForberedelseController | null,
-    /** S-016.6, G-3: the end of the round, repeated as a banner once play begins; stub until implemented. */
-    startBanner: null as PrepAction | null,
+    /** S-016.6: the round's controller while förberedelserundan or its end card lasts. */
+    prep,
+    /** S-016.6, G-3: the end of the round, repeated as a banner until the first move of play. */
+    startBanner,
   };
 }
