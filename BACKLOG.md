@@ -184,25 +184,39 @@ How the work itself is organised.
 
 ## Sprints
 
-### Sprint 7 — `proposed`
+### Sprint 7 — `approved` (2026-12-29)
 
-**Goal:** the game plays by its rules in every corner, the bots are what their levels promise, and `qa` can test in a browser.
+**Goal:** the game plays by its rules in every corner, and the bots are what their levels promise.
 
 | ID | Story | Epic | Role | Status |
 |---|---|---|---|---|
-| O-005 | A headless browser `qa` can drive, so look-and-feel criteria stop resting on the product owner's phone | E-6 | operator | `proposed` |
-| B-016 | The dead end where every remaining player holds only forbidden finishers and `högen` is empty; needs the product owner's rule (Q-27) | E-3 | game-designer, backend | `proposed` |
-| B-017 | A rank that would finish the player may not even be laid in part (`2 2` cannot lay one 2) | E-3 | backend | `proposed` |
-| B-009 | Level 5 plays exactly like level 4 | E-4 | game-designer, backend | `proposed` |
-| B-013 | Level 3 loses more often than level 2 | E-4 | game-designer, backend | `proposed` |
-| B-010 | The start screen offers to continue a finished game | E-5 | frontend | `proposed` |
-| B-021 | A reload forgets a lifted Klar | E-5 | frontend | `proposed` |
-| B-007 | CI runs only on `master` and pull requests, not on task branches | E-2 | techlead | `proposed` |
+| B-016 | The dead end where every remaining player can only stand over: shared `skitgubbe` (Q-27), in the engine, the end screen and the rules text | E-3 | game-designer, backend, frontend | `todo` |
+| B-017 | A rank that would finish the player may not even be laid in part (`2 2` cannot lay one 2) | E-3 | backend | `todo` |
+| B-009 | Level 5 plays exactly like level 4 | E-4 | game-designer, backend | `todo` |
+| B-013 | Level 3 loses more often than level 2 | E-4 | game-designer, backend | `todo` |
+| B-010 | The start screen offers to continue a finished game | E-5 | frontend | `todo` |
+| B-021 | A reload forgets a lifted Klar | E-5 | frontend | `todo` |
+| B-007 | CI runs only on `master` and pull requests, not on task branches | E-2 | techlead | `todo` |
 
-**Dependency check:** to be written when the product owner wants sprint 7 planned in detail; O-005 needs the operator, and B-016 needs Q-27 answered.
+For B-009 and B-013, `game-designer` first proposes how the levels should differ, with simulations, and the product owner approves that before the bots change.
+
+**Dependency check:**
+
+| Dependency | State | Unblocks |
+|---|---|---|
+| The game builds and its tests run | verified 2026-12-29: 477 tests pass | all |
+| Builds and previews on Cloudflare | verified 2026-12-29: every push in sprint 6 built | all |
+| Q-27 answered | decided 2026-12-29: shared `skitgubbe` | B-016 |
+| A browser for `qa` (O-005) | deferred by the product owner 2026-12-29; look-and-feel checks rest on the product owner's phone | — |
+
+**Code review:**
+
+- **Sprint start**, branch `techlead/sprint-7-start`. The approval, Q-27, the O-005 deferral. `guard`: BLOCK on a wording that described the machine, reworded; then PASS. Verdict: merge.
 
 
-Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They predate this way of working: there was no sprint proposal, no approval, no test approval and no recorded code review. They are written down so the history is in one place, not to suggest otherwise.
+**Statistics:** —
+
+**Review:** —
 
 ### Sprint 6 — `done` (2026-12-24 to 2026-12-29)
 
@@ -445,7 +459,7 @@ Known gaps: S-021's work in September is not included; a resumed agent counts on
 - **O-003** A fine-grained GitHub token with issue access, so agents can write issues. Deferred by the product owner 2026-09-27. Unblocks nothing while the backlog lives in this file.
 - **O-004** Isolate frontend builds from the agents. Proposed; see Q-5.
 - ~~**O-006** Cloudflare stopped building the repository, for production and previews alike: from 2026-12-28 pushes got no Cloudflare check on GitHub, game.skitgubbe.nu kept serving the September build, and branches got no preview.~~ Cause found 2026-12-29: the Cloudflare GitHub app's repository access did not include this repository. The product owner added it on 2026-12-29, and the next push built on both projects with previews. Done 2026-12-29.
-- **O-005** Whatever a headless browser for `qa` needs that agents cannot set up themselves. To be confirmed when Playwright is first tried.
+- **O-005** Whatever a headless browser for `qa` needs that agents cannot set up themselves. To be confirmed when Playwright is first tried. Deferred by the product owner 2026-12-29: it needs setup agents cannot do themselves; the product owner chose to wait.
 
 ## Open questions for the product owner
 
@@ -474,7 +488,7 @@ Known gaps: S-021's work in September is not included; a resumed agent counts on
 15. ~~**Q-15** to **Q-24**: the procedure of `förberedelserundan`, what a player may do with their `platser`, drawing, who starts, `sedda kort`, undo, and how the bots play `förberedelserundan`.~~ Answered 2026-12-27 and 2026-12-28. Moved into S-016.
 25. ~~**Q-25** Must a saved game be exportable as JSON (S-014)?~~ Answered 2026-12-24: yes, but later: S-023.
 26. ~~**Q-26** G-1: when the human answers after the bots' moves, may they lay cards on the bots, or only handle their own cards?~~ Answered 2026-12-29 with a different rule, which replaces "answer once" in Q-15: Klar holds only until someone touches your cards. Moved into S-016.
-27. **Q-27** B-016: what does a player do whose only cards are forbidden finishers when `högen` is empty and nobody else can play?
+27. ~~**Q-27** B-016: what happens when every remaining player can only stand over?~~ Answered 2026-12-29: C, shared `skitgubbe`. When every remaining player has stood over a full round in a row with `högen` empty, the game ends and all of them are `skitgubbe` together. The techlead's wording of the trigger; the rules text needs the product owner's approval.
 28. ~~**Q-28** Does every player refill to 3 when `förberedelserundan` ends?~~ Answered 2026-12-29: yes. Moved into S-016.
 29. ~~**Q-29** Does a lay on your own `plats` draw up to 3 at once, or only at the end of the round?~~ Answered 2026-12-29: at once. Moved into S-016.
 30. ~~**Q-30** Do the bots act after the human's Klar, or at the same time?~~ Answered 2026-12-29: at the same time, at a calm and realistic pace. Moved into S-016.
