@@ -4,6 +4,7 @@ import { applyMove, legalMoves, legalPlays } from './moves';
 import { canPlayOn, effectiveTop, makesFyraLika } from './rules';
 import { GameState, createGame, skitgubbe, startingPlayer } from './state';
 import { toPlayerView } from './view';
+import { legalMovesForView } from './viewMoves';
 
 const card = (rank: Rank, suit: Card['suit'] = 'spades'): Card => ({ rank, suit });
 
@@ -356,6 +357,140 @@ describe('forbidden last moves', () => {
     expect(events).toContainEqual({ type: 'vände', player: 0, card: card('7', 'hearts'), success: true });
     expect(events.some((e) => e.type === 'brände-högen')).toBe(false);
     expect(events).toContainEqual({ type: 'klar', player: 0, place: 1 });
+  });
+});
+
+describe('laying part of a rank that would finish the player (B-017)', () => {
+  /** The play moves offered to player 0, from the state and from their PlayerView. */
+  function offeredPlays(state: GameState) {
+    const plays = (moves: ReturnType<typeof legalMoves>) =>
+      moves.filter((m) => m.type === 'play').map((m) => (m.type === 'play' ? `${m.count}×${m.rank}` : ''));
+    return {
+      fromState: plays(legalMoves(state, 0)),
+      fromView: plays(legalMovesForView(toPlayerView(state, 0))),
+    };
+  }
+
+  it('offers one 2 but not two when 2 2 is all the player has', () => {
+    const state = table({ hands: [[card('2', 'hearts'), card('2', 'clubs')], [card('3')]], högen: [card('K')] });
+
+    expect(legalPlays(state, 0)).toEqual([{ rank: '2', maxCount: 1 }]);
+    expect(offeredPlays(state)).toEqual({ fromState: ['1×2'], fromView: ['1×2'] });
+  });
+
+  it('offers one or two aces but not three when A A A is all the player has', () => {
+    const state = table({
+      hands: [[card('A', 'hearts'), card('A', 'clubs'), card('A', 'diamonds')], [card('3')]],
+      högen: [card('K')],
+    });
+
+    expect(legalPlays(state, 0)).toEqual([{ rank: 'A', maxCount: 2 }]);
+    expect(offeredPlays(state)).toEqual({ fromState: ['1×A', '2×A'], fromView: ['1×A', '2×A'] });
+  });
+
+  it('offers one 10 but not two when 10 10 is all the player has', () => {
+    const state = table({ hands: [[card('10', 'hearts'), card('10', 'clubs')], [card('3')]], högen: [card('K')] });
+
+    expect(legalPlays(state, 0)).toEqual([{ rank: '10', maxCount: 1 }]);
+    expect(offeredPlays(state)).toEqual({ fromState: ['1×10'], fromView: ['1×10'] });
+  });
+
+  it('still offers nothing for a single forbidden finisher that is all the player has', () => {
+    const state = table({ hands: [[card('2')], [card('3')]], högen: [card('K')] });
+
+    expect(legalPlays(state, 0)).toEqual([]);
+    expect(offeredPlays(state)).toEqual({ fromState: [], fromView: [] });
+  });
+
+  it('offers one 7 but not the pair that would finish the player on fyra lika', () => {
+    const högen = [card('7', 'spades'), card('7', 'diamonds')];
+    const state = table({ hands: [[card('7', 'hearts'), card('7', 'clubs')], [card('3')]], högen });
+
+    expect(legalPlays(state, 0)).toEqual([{ rank: '7', maxCount: 1 }]);
+    expect(offeredPlays(state)).toEqual({ fromState: ['1×7'], fromView: ['1×7'] });
+  });
+
+  it('lets the player lay one of 2 2 without finishing', () => {
+    const state = table({ hands: [[card('2', 'hearts'), card('2', 'clubs')], [card('3')]], högen: [card('K')] });
+    const { state: next, events } = applyMove(state, { type: 'play', rank: '2', count: 1 });
+
+    expect(next.players[0].hand).toEqual([card('2', 'clubs')]);
+    expect(next.players[0].finishedAt).toBeNull();
+    expect(events.some((e) => e.type === 'klar')).toBe(false);
+  });
+
+  it('offers every count, as before, when other cards stay in the hand', () => {
+    const state = table({
+      hands: [[card('2', 'hearts'), card('2', 'clubs'), card('5')], [card('3')]],
+    });
+
+    expect(legalPlays(state, 0)).toEqual(
+      expect.arrayContaining([
+        { rank: '2', maxCount: 2 },
+        { rank: '5', maxCount: 1 },
+      ]),
+    );
+    expect(legalPlays(state, 0)).toHaveLength(2);
+    const { fromState, fromView } = offeredPlays(state);
+    expect([...fromState].sort()).toEqual(['1×2', '1×5', '2×2']);
+    expect([...fromView].sort()).toEqual(['1×2', '1×5', '2×2']);
+  });
+
+  it('offers every count, as before, when öppna bordskort stay behind the hand', () => {
+    const state = table({
+      hands: [[card('A', 'hearts'), card('A', 'clubs')], [card('3')]],
+      öppna: [[card('5')], []],
+      högen: [card('K')],
+    });
+
+    expect(legalPlays(state, 0)).toEqual([{ rank: 'A', maxCount: 2 }]);
+    expect(offeredPlays(state)).toEqual({ fromState: ['1×A', '2×A'], fromView: ['1×A', '2×A'] });
+  });
+
+  it('offers one 2 but not two from öppna bordskort when 2 2 are the last cards', () => {
+    const state = table({
+      hands: [[], [card('3')]],
+      öppna: [[card('2', 'hearts'), card('2', 'clubs')], []],
+      högen: [card('K')],
+    });
+
+    expect(legalPlays(state, 0)).toEqual([{ rank: '2', maxCount: 1 }]);
+    expect(offeredPlays(state)).toEqual({ fromState: ['1×2'], fromView: ['1×2'] });
+  });
+
+  it('offers one or two aces but not three from öppna bordskort when A A A are the last cards', () => {
+    const state = table({
+      hands: [[], [card('3')]],
+      öppna: [[card('A', 'hearts'), card('A', 'clubs'), card('A', 'diamonds')], []],
+      högen: [card('K')],
+    });
+
+    expect(legalPlays(state, 0)).toEqual([{ rank: 'A', maxCount: 2 }]);
+    expect(offeredPlays(state)).toEqual({ fromState: ['1×A', '2×A'], fromView: ['1×A', '2×A'] });
+  });
+
+  it('offers one 7 from öppna bordskort but not the pair that would finish on fyra lika', () => {
+    const högen = [card('7', 'spades'), card('7', 'diamonds')];
+    const state = table({
+      hands: [[], [card('3')]],
+      öppna: [[card('7', 'hearts'), card('7', 'clubs')], []],
+      högen,
+    });
+
+    expect(legalPlays(state, 0)).toEqual([{ rank: '7', maxCount: 1 }]);
+    expect(offeredPlays(state)).toEqual({ fromState: ['1×7'], fromView: ['1×7'] });
+  });
+
+  it('offers every count from öppna bordskort, as before, when dolda bordskort remain', () => {
+    const state = table({
+      hands: [[], [card('3')]],
+      öppna: [[card('2', 'hearts'), card('2', 'clubs')], []],
+      dolda: [[card('9')], []],
+      högen: [card('K')],
+    });
+
+    expect(legalPlays(state, 0)).toEqual([{ rank: '2', maxCount: 2 }]);
+    expect(offeredPlays(state)).toEqual({ fromState: ['1×2', '2×2'], fromView: ['1×2', '2×2'] });
   });
 });
 
