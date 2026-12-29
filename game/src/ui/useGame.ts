@@ -51,19 +51,49 @@ function revealFrom(events: GameEvent[]): Reveal | null {
   return null;
 }
 
+/** What the bot timer of the table of play looks at (B-020.1). */
+export type BotTurnInput = {
+  /** The game table is showing (B-020). On the start screen no bot moves. */
+  active: boolean;
+  state: GameState;
+  lastEvents: GameEvent[];
+  skip: boolean;
+  /** The end card of förberedelserundan is showing; play waits for it. */
+  prepEndShowing: boolean;
+};
+
+/**
+ * B-020.1: the body of useGame's bot timer. Schedules `move` for the bot in
+ * turn, if a bot may move now, and returns what cancels it. Off the game
+ * table (B-020) no bot moves.
+ */
+export function scheduleBotTurn(input: BotTurnInput, move: () => void): () => void {
+  const { active, state, lastEvents, skip, prepEndShowing } = input;
+  if (!active || gameIsOver(state) || state.phase !== 'play' || prepEndShowing) return () => {};
+  if (!playerById(state, state.turn).isBot) return () => {};
+  const wait = Math.max(delayFor(lastEvents, skip), skip ? 0 : 250);
+  const id = setTimeout(move, wait);
+  return () => clearTimeout(id);
+}
+
 export type GameController = ReturnType<typeof useGame>;
 
-export function useGame(level: BotLevel, skipAnimations: boolean, initial?: GameState) {
+/**
+ * `active`: the game table is showing (B-020). While it is false no bot acts
+ * and nothing is saved, so a game behind the start screen stays as it is.
+ */
+export function useGame(level: BotLevel, skipAnimations: boolean, initial?: GameState, active = true) {
   const [state, setState] = useState<GameState>(() => initial ?? createGame({ playerNames: ['Du', 'Bot 1'] }));
   const [lastEvents, setLastEvents] = useState<GameEvent[]>([]);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [selectedDoltIndex, setSelectedDoltIndex] = useState<number | null>(null);
-  const timer = useRef<number | null>(null);
   // The state as of the last applied move. Bots in förberedelserundan act between renders.
   const stateRef = useRef(state);
   stateRef.current = state;
   const [gameKey, setGameKey] = useState(0);
+  const activeRef = useRef(active);
+  activeRef.current = active;
 
   const humanIsOut = playerById(state, HUMAN).finishedAt !== null;
   // Once the player is out there is nothing left to watch for: the rest of the
@@ -88,7 +118,7 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
       }
       stateRef.current = after;
       setState(after);
-      saveGame(after, level);
+      if (activeRef.current) saveGame(after, level);
       return { events, before, after };
     },
     [level],
@@ -102,6 +132,7 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
     level,
     skip: skipAnimations,
     human: HUMAN,
+    active,
   });
   // Play waits while the end card of förberedelserundan is showing.
   const prepEndShowing = prep?.end != null;
@@ -116,30 +147,25 @@ export function useGame(level: BotLevel, skipAnimations: boolean, initial?: Game
         setReveal(revealFrom(events));
         setSelection(null);
         setSelectedDoltIndex(null);
-        if (gameIsOver(next)) clearGame();
-        else saveGame(next, level);
+        if (activeRef.current) {
+          if (gameIsOver(next)) clearGame();
+          else saveGame(next, level);
+        }
         return next;
       });
     },
     [level, clearStartBanner],
   );
 
-  // Bots take their turns on a timer, so the player can follow what happened.
-  useEffect(() => {
-    if (gameIsOver(state) || state.phase !== 'play' || prepEndShowing) return;
-    const current = playerById(state, state.turn);
-    if (!current.isBot) return;
-
-    const wait = Math.max(delayFor(lastEvents, skip), skip ? 0 : 250);
-    timer.current = window.setTimeout(() => {
-      const move = decideMove(toPlayerView(state, state.turn), level);
-      commit(move);
-    }, wait);
-
-    return () => {
-      if (timer.current !== null) window.clearTimeout(timer.current);
-    };
-  }, [state, lastEvents, level, skip, commit, prepEndShowing]);
+  // Bots take their turns on a timer, so the player can follow what happened,
+  // and only while the game table is showing (B-020).
+  useEffect(
+    () =>
+      scheduleBotTurn({ active, state, lastEvents, skip, prepEndShowing }, () =>
+        commit(decideMove(toPlayerView(state, state.turn), level)),
+      ),
+    [active, state, lastEvents, level, skip, commit, prepEndShowing],
+  );
 
   // Clear a reveal once it has been on screen long enough to read.
   useEffect(() => {

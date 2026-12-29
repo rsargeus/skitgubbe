@@ -12,7 +12,7 @@ import { FörberedelseEvent, FörberedelseMove } from '../engine/forberedelse';
 import { GameState, PlayerId } from '../engine/state';
 import { PlayerView, toPlayerView } from '../engine/view';
 import { prepViewFor } from './forberedelseEngine';
-import { BotRunner, PREP_TIMING, startBotRunner } from './forberedelsePace';
+import { BotRunner, BotRunnerHost, PREP_TIMING, startBotRunner } from './forberedelsePace';
 import {
   LayOnOpponent,
   PrepSelection,
@@ -87,6 +87,8 @@ export type ForberedelseOptions = {
   level: BotLevel;
   skip: boolean;
   human: PlayerId;
+  /** The game table is showing (B-020). Off it, no bot acts. */
+  active: boolean;
 };
 
 type Mark = { id: string; until: number };
@@ -105,7 +107,32 @@ function arrived(before: Card[], after: Card[]): string[] {
   return after.filter((c) => !had.has(cardId(c))).map(cardId);
 }
 
-export function useForberedelse({ state, stateRef, gameKey, applyMoves, level, skip, human }: ForberedelseOptions) {
+/**
+ * B-020.1: the body of the round's bot effect. Starts the runner when the bots
+ * may act, and returns it so the effect can stop it; null when they may not:
+ * off the game table (B-020) or outside förberedelserundan.
+ */
+export function startPrepBots(
+  active: boolean,
+  state: GameState,
+  host: BotRunnerHost,
+  options: { rand: () => number; fast: boolean },
+): BotRunner | null {
+  if (!active || state.phase !== 'förberedelserundan') return null;
+  const bots = state.players.filter((p) => p.isBot).map((p) => p.id);
+  return startBotRunner(host, bots, options);
+}
+
+export function useForberedelse({
+  state,
+  stateRef,
+  gameKey,
+  applyMoves,
+  level,
+  skip,
+  human,
+  active,
+}: ForberedelseOptions) {
   const [selection, setSelectionState] = useState<PrepSelection>(null);
   const [message, setMessage] = useState<PrepMessage | null>(null);
   const [shake, setShake] = useState<ShakeTarget | null>(null);
@@ -233,31 +260,35 @@ export function useForberedelse({ state, stateRef, gameKey, applyMoves, level, s
   const skipRef = useRef(skip);
   skipRef.current = skip;
 
-  // The bots act at the same time as the human (Q-30), each on its own clock.
+  // The bots act at the same time as the human (Q-30), each on its own clock,
+  // and only while the game table is showing (B-020).
   const inRound = state.phase === 'förberedelserundan';
   useEffect(() => {
     if (!inRound) return;
-    const bots = stateRef.current.players.filter((p) => p.isBot).map((p) => p.id);
-    const runner = startBotRunner(
+    const s = stateRef.current;
+    const bots = s.players.filter((p) => p.isBot).map((p) => p.id);
+    const runner = startPrepBots(
+      active,
+      s,
       {
         waiting: () => {
-          const s = stateRef.current;
-          const round = s.förberedelse;
-          if (s.phase !== 'förberedelserundan' || !round) return [];
+          const now = stateRef.current;
+          const round = now.förberedelse;
+          if (now.phase !== 'förberedelserundan' || !round) return [];
           return bots.filter((id) => !round.klar[id]);
         },
         blocked: () => pointerRef.current || confirmRef.current !== null,
         act: (bot) => actRef.current(bot),
       },
-      bots,
       { rand: Math.random, fast: skipRef.current },
     );
+    if (!runner) return;
     runnerRef.current = runner;
     return () => {
       runner.stop();
       if (runnerRef.current === runner) runnerRef.current = null;
     };
-  }, [inRound, gameKey, stateRef]);
+  }, [inRound, gameKey, active, stateRef]);
 
   useEffect(() => {
     runnerRef.current?.setFast(skip);
