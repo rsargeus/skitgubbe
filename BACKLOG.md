@@ -227,7 +227,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016.8 | Q-29 in the rules text, `functions/ask.js` and `index.html`, Swedish and English | `done` — techlead; wording approved by the product owner on the branch preview, 2026-12-29 |
 | S-016.9 | Q-29 in the engine: a lay on your own `plats` draws up to 3 | `done` — backend; branch `backend/S-016.9-own-lay-draws` |
 | S-016.10 | Q-30 in the engine: every player acts freely during `förberedelserundan`, not one at a time | `proposed` — backend; after the product owner approves the prototype |
-| S-016.11 | Q-31 in the rules text | `in progress` — techlead; the product owner approves the wording |
+| S-016.11 | Q-31 in the rules text | `done` — techlead; wording approved by the product owner 2026-12-29, including that a card put on an empty `plats` refills the hand to 3 |
 | S-016.12 | Q-31 in the engine: take up the last card, any card on an empty own `plats`, no Klar with an empty `plats` | `proposed` — backend |
 | B-005.1 | A regression test that reproduces the livelock, then the fix in the bots | `done` — backend |
 | B-006.1 | A test for finishing on `fyra lika` with the last `dolt bordskort`, then the fix in the engine | `done` — backend |
@@ -289,6 +289,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - **S-016.8**, branch `techlead/S-016.8-rules-own-lay`. Q-29 in rule 1 of the rules page (Swedish and English) and in `functions/ask.js`. The product owner approved the wording on the branch preview on 2026-12-29. Also records Q-30 and S-016.10. The page's inline script still parses.
 
 - **S-016.9**, branch `backend/S-016.9-own-lay-draws`. Q-29 in the engine: a lay on your own `plats` draws up to 3 and emits `lade-på` with `to` equal to the player; it is still not recorded in `lays`, does not use up the cap and lifts nobody's Klar. Tests first (`9c503f1`): three tests changed because of Q-29, each listed in the commit, and new tests for the draw; approved after confirming that 9 failed for the right reason. Implementation (`f382d8f`), `forberedelse.ts` only, changes no test. Taking the laid card up again keeps the drawn cards, as at a real table; bounded, because with 3 or more in hand a lay draws nothing. Suite 235; build passes. Verdict: merge.
+
+- **S-016.11**, branch `techlead/S-016.11-rules-empty-plats`. Q-31 in rules 1 and 3 of the rules page (Swedish and English) and in `functions/ask.js`: a `plats` may be emptied during `förberedelserundan`, any card may go on an empty own `plats` and refills the hand to 3, and every `plats` must hold a card at Klar. The product owner approved the wording, which the techlead showed with the preview link, on 2026-12-29. The page's inline script still parses.
 
 **Statistics:** —
 
