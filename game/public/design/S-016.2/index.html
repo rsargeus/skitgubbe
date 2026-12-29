@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>S-016.2 Förberedelserundan – prototyp</title>
+<!--
+  S-016.2: clickable prototype of förberedelserundan, for the product owner's approval.
+  One self-contained file: sample data, scripted bots, no external calls.
+  Not production code. The visual language is copied from game/src/styles.css.
+  Every design choice the backlog does not state is marked "DESIGN CHOICE" below,
+  so it is easy to find and change.
+-->
+<style>
+:root {
+  --felt: #162f1e; --felt-light: #1e3f28; --felt-dark: #0d1f12;
+  --gold: #d4a853; --gold-light: #ecc878; --gold-dim: rgba(212,168,83,0.15);
+  --cream: #f2ede4; --card-white: #faf8f4; --red: #c0392b; --black: #1a1a1a;
+  --refuse: #e8826f;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background-color: var(--felt);
+  background-image:
+    radial-gradient(ellipse at 15% 10%, rgba(30,63,40,0.9) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(13,31,18,0.9) 0%, transparent 55%);
+  color: var(--cream);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100dvh; -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2 { font-family: 'Playfair Display', Georgia, serif; color: var(--gold); font-weight: 700; }
+button { font-family: inherit; font-size: 0.9rem; border-radius: 8px; cursor: pointer; padding: 10px 14px; border: 1px solid var(--gold); color: inherit; background: none; }
+button:disabled { opacity: 0.35; cursor: default; }
+.primary { background: var(--gold); color: var(--felt-dark); font-weight: 700; }
+.secondary { background: transparent; color: var(--gold); }
+
+.screen { max-width: 560px; margin: 0 auto; padding: 10px 12px 0; min-height: 100dvh; display: flex; flex-direction: column; gap: 8px; }
+
+/* ── Header ── */
+.head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.head h1 { font-size: 1.35rem; }
+.lang { display: flex; gap: 4px; }
+.lang-btn { border: 1px solid rgba(212,168,83,0.35); color: rgba(242,237,228,0.6); font-size: 0.72rem; padding: 4px 8px; }
+.lang-on { border-color: var(--gold); color: var(--gold); }
+.intro { font-size: 0.84rem; color: rgba(242,237,228,0.8); line-height: 1.35; }
+.rules-toggle { border: none; padding: 2px 0; color: var(--gold); font-size: 0.8rem; text-decoration: underline; }
+.rules { font-size: 0.8rem; line-height: 1.4; color: rgba(242,237,228,0.8); background: rgba(0,0,0,0.22); border-radius: 8px; padding: 8px 10px 8px 24px; }
+.rules li + li { margin-top: 4px; }
+
+/* ── Banners ── */
+.banner { border: 1px solid var(--gold); background: var(--gold-dim); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; line-height: 1.35; }
+.banner strong { color: var(--gold-light); display: block; margin-bottom: 2px; font-size: 0.95rem; }
+.banner ul { margin: 4px 0 4px 18px; }
+
+/* ── Cards ── */
+.card { position: absolute; left: 0; background: var(--card-white); color: var(--black); border-radius: 5px; border: 1px solid rgba(0,0,0,0.25); box-shadow: 0 2px 6px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; user-select: none; }
+.card-red { color: var(--red); }
+.card-back { background: repeating-linear-gradient(45deg, var(--felt-light) 0 4px, var(--felt-dark) 4px 8px); border-color: rgba(212,168,83,0.4); }
+.corner { position: absolute; top: 2px; left: 3px; font-weight: 700; line-height: 1; display: flex; flex-direction: column; align-items: center; }
+.centre { opacity: 0.9; }
+.c-opp { width: 26px; height: 36px; border-radius: 3px; }
+.c-opp .corner { font-size: 0.55rem; top: 1px; left: 2px; }
+.c-opp .centre { font-size: 0.8rem; }
+.c-mine { width: 52px; height: 72px; }
+.c-mine .corner { font-size: 0.78rem; }
+.c-mine .centre { font-size: 1.3rem; }
+.c-hand { width: 62px; height: 86px; }
+.c-hand .corner { font-size: 0.85rem; top: 3px; left: 4px; }
+.c-hand .centre { font-size: 1.5rem; }
+.c-pile { width: 46px; height: 64px; position: relative; }
+.c-pile .corner { font-size: 0.72rem; }
+.glow { box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(236,200,120,0.75); }
+@keyframes arrive { from { transform: translateY(-60px) scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.arrive { animation: arrive 420ms cubic-bezier(0.2,1.2,0.4,1); }
+.new-tag { position: absolute; top: -9px; right: -6px; background: var(--gold); color: var(--felt-dark); font-size: 0.6rem; font-weight: 700; border-radius: 6px; padding: 1px 4px; z-index: 5; }
+
+/* ── A plats: dolt bordskort beneath, öppna bordskort fanned upward ── */
+.stack { position: relative; }
+.count { position: absolute; top: -8px; left: -6px; z-index: 6; font-size: 0.66rem; font-weight: 700; color: var(--felt-dark); background: var(--cream); border-radius: 8px; padding: 0 5px; line-height: 1.4; }
+
+/* ── Opponents ── */
+.opponents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.opponent { background: rgba(0,0,0,0.18); border: 1px solid transparent; border-radius: 10px; padding: 4px 2px 4px; min-width: 0; }
+.opponent-active { border-color: var(--gold); background: var(--gold-dim); }
+.opp-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; gap: 2px; margin-bottom: 4px; padding: 0 2px; }
+.opp-name { font-weight: 600; color: var(--gold-light); white-space: nowrap; }
+.opp-hand { font-size: 0.64rem; color: rgba(242,237,228,0.75); white-space: nowrap; }
+.klar-chip { font-size: 0.6rem; font-weight: 700; color: var(--felt-dark); background: var(--gold); border-radius: 6px; padding: 0 4px; }
+.opp-platser { display: flex; justify-content: center; align-items: flex-end; gap: 1px; }
+.plats-btn { position: relative; border: 2px solid transparent; border-radius: 7px; padding: 6px 2px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.opp-platser .plats-btn { padding: 8px 1px 2px; min-width: 30px; border-width: 2px; }
+.target { border-style: dashed; border-color: var(--gold); background: var(--gold-dim); }
+.picked { border-color: var(--gold); background: var(--gold-dim); }
+.dim { opacity: 0.45; }
+.chip { font-size: 0.62rem; font-weight: 700; color: var(--felt-dark); background: var(--gold); border-radius: 6px; padding: 1px 5px; white-space: nowrap; }
+.chip-ghost { visibility: hidden; }
+.from-tag { font-size: 0.62rem; font-weight: 700; color: var(--felt-dark); background: var(--gold-light); border-radius: 6px; padding: 1px 5px; white-space: nowrap; }
+
+/* ── Middle ── */
+.middle { display: flex; gap: 28px; justify-content: center; align-items: flex-start; }
+.pile-slot { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.slot-label { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(242,237,228,0.55); }
+.pile-count { font-size: 0.7rem; font-weight: 700; background: rgba(0,0,0,0.45); border-radius: 8px; padding: 0 5px; }
+.empty-slot { width: 46px; height: 64px; border: 2px dashed rgba(242,237,228,0.2); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.66rem; color: rgba(242,237,228,0.4); }
+
+/* ── Status and refusal ── */
+.status-row { display: flex; gap: 8px; align-items: stretch; }
+.status-row .pile-slot { flex: none; }
+.status { flex: 1; text-align: center; min-height: 2.6em; font-size: 0.9rem; background: rgba(0,0,0,0.22); border-radius: 8px; padding: 7px 10px; display: flex; align-items: center; justify-content: center; line-height: 1.3; }
+.msg { text-align: center; font-size: 0.84rem; min-height: 1.3em; color: rgba(242,237,228,0.7); line-height: 1.3; }
+.msg-refuse { color: var(--refuse); font-weight: 600; }
+@keyframes shake { 0%,100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.shake { animation: shake 320ms ease; }
+
+/* ── The player ── */
+.zone-label { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(242,237,228,0.55); text-align: center; }
+.my-platser { display: flex; justify-content: center; align-items: flex-end; gap: 14px; }
+.my-platser .plats-btn { padding: 10px 6px 4px; min-width: 70px; }
+.under { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.take-btn { font-size: 0.72rem; padding: 3px 8px; border-radius: 6px; }
+.hand { position: relative; height: 106px; }
+.hand-card { position: absolute; top: 18px; cursor: pointer; transition: transform 120ms ease; }
+.hand-card.sel { transform: translateY(-14px); }
+.hand-card.sel .card { box-shadow: 0 0 0 2px var(--gold), 0 8px 16px rgba(0,0,0,0.45); }
+.card.target-hand { box-shadow: 0 0 0 2px var(--gold); }
+
+/* ── Bottom bar: Klar is always visible ── */
+.bar { position: sticky; bottom: 0; margin: 0 -12px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--felt-dark) 70%, rgba(13,31,18,0)); display: flex; flex-direction: column; gap: 6px; }
+.bar .primary { width: 100%; font-size: 1rem; padding: 12px; }
+.bar-note { text-align: center; font-size: 0.75rem; color: rgba(242,237,228,0.6); }
+.skip { align-self: center; border: none; color: rgba(242,237,228,0.45); font-size: 0.72rem; text-decoration: underline; padding: 2px; }
+.proto { text-align: center; font-size: 0.66rem; color: rgba(242,237,228,0.45); line-height: 1.5; }
+.proto button { border: none; color: rgba(242,237,228,0.6); font-size: 0.68rem; text-decoration: underline; padding: 2px 4px; }
+
+/* ── Confirmation sheet and end overlay ── */
+.overlay { position: fixed; inset: 0; background: rgba(6,15,9,0.72); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+.overlay-centre { align-items: center; }
+.sheet { width: 100%; max-width: 560px; background: var(--felt); border: 1px solid var(--gold); border-bottom: none; border-radius: 14px 14px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.sheet h2 { font-size: 1.15rem; }
+.sheet p { font-size: 0.9rem; line-height: 1.4; }
+.sheet .small { font-size: 0.76rem; color: rgba(242,237,228,0.6); }
+.sheet-buttons { display: flex; gap: 8px; }
+.sheet-buttons button { flex: 1; padding: 12px; }
+.endcard { max-width: 340px; margin: 0 16px; background: var(--felt); border: 1px solid var(--gold); border-radius: 14px; padding: 20px 18px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.endcard h2 { font-size: 1.25rem; }
+.endcard .starter { font-size: 1rem; color: var(--gold-light); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+
+/* ═════════ Strings: Swedish first, English in the rules page's words ═════════ */
+
+const STR = {
+  sv: {
+    title: 'Förberedelserundan',
+    playTitle: 'Spelet börjar',
+    // One line, in the rules page's words (prep.prepround.p, prep.rule1, prep.rule2).
+    intro: 'Innan spelet börjar får du fritt flytta kort mellan hand och dina platser, och lägga ett handkort på en motståndares plats av samma valör. Tryck Klar när du är nöjd.',
+    rulesShow: 'Vad får jag göra?',
+    rulesHide: 'Dölj',
+    // Verbatim from the rules page, section Förberedelserundan.
+    rules: [
+      'Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort som ligger ensamt på sin plats, eller lägg ett handkort av samma valör ovanpå ett av dina egna. Varje plats ska ha minst ett kort.',
+      'Lägg ett handkort på valfri motståndares öppna bordskort av samma valör – de får då 2 kort eller fler på samma plats. Efter varje sådant kort fyller du på handen till 3 från stapeln – har du redan 3 eller fler drar du inget.',
+      'Alla får ta upp extra kort (de som ligger ovanpå) från sina platser till handen – men varje plats behåller minst ett kort.',
+      'Man kan ha fler än 3 kort på handen om de extra kommer från egna öppna bordskort – men aldrig från dragstapeln.',
+    ],
+    drag: 'Dragstapeln', hogen: 'Högen', empty: 'Tom',
+    myPlatser: 'Dina platser', myHand: 'Din hand',
+    handCount: 'Hand: {n}',
+    klar: 'Klar', klarChip: 'Klar',
+    klarAgain: 'Klar igen',
+    botsWorking: 'Bottarna gör sina drag…',
+    youAreKlar: 'Du är klar.',
+    statusStart: 'Ordna dina kort. Ingen brådska – tryck Klar när du är nöjd.',
+    statusAgain: 'Din tur igen. Tryck Klar när du är nöjd.',
+    selHand: '{card} vald. Tryck på en plats med guldram.',
+    selPlats: '{card} vald. Tryck på ett kort på handen för att byta.',
+    chipSwap: 'Byt', chipLay: 'Lägg på',
+    takeUp: 'Ta upp {n}',
+    newTag: 'Ny',
+    fromTag: 'Från {bot}',
+    // Refusals: short enough for one or two lines on a phone.
+    rRank: 'Bara samma valör: din {card} kan inte läggas på {whose} {rank}.',
+    rMulti: 'Platsen har {n} kort och kan inte bytas bort. Lägg bara samma valör där, eller ta upp de extra först.',
+    rMultiSel: 'Platsen har {n} kort och kan inte bytas bort. Tryck Ta upp för att ta upp de extra.',
+    rPickFirst: 'Välj först ett kort på handen att lägga på {bot}.',
+    rOwnOnly: 'Du byter bara med dina egna platser.',
+    rWait: 'Vänta – bottarna gör sina drag.',
+    rOver: 'Förberedelserundan är slut.',
+    // Events.
+    youSwap: 'Du lade ut {out} och tog {in} till handen.',
+    youLayOwn: 'Du lade {card} på {rank}.',
+    youTake: 'Du tog upp {cards}.',
+    youLayOpp: 'Du lade {card} på {whose} {rank}.',
+    youDrew: ' Du drog {cards}.',
+    youDrewNone: ' Du drog inget – du har redan 3 kort.',
+    deckEmpty: ' Dragstapeln är slut – du drog inget.',
+    botSwap: '{bot} lade ut {out} och tog {in} till handen.',
+    botTake: '{bot} tog upp {cards} från sin plats.',
+    botLayYou: '{bot} lade {arank} på {rank}.',
+    botLayBot: '{bot} lade {arank} på {whose} {rank}.',
+    botDrew: ' {bot} drog {n} kort.',
+    lifted: ' {bot} är inte klar längre.',
+    botKlar: '{bot} är klar.',
+    liftTitle: 'Du är inte klar längre',
+    liftBody: 'Gör fler drag om du vill – du kan ta upp kortet med Ta upp – och tryck Klar igen.',
+    confirmTitle: 'Lägga på {bot}?',
+    confirmBody: 'Du lägger din {card} på {whose} {rank}. Det går inte att ångra. Sedan fyller du på handen till 3 kort från dragstapeln.',
+    confirmNote: 'Frågan kommer bara första gången i partiet.',
+    confirmOk: 'Lägg {card}',
+    cancel: 'Avbryt',
+    endTitle: 'Förberedelserundan är slut',
+    allKlar: 'Alla är klara.',
+    botStarts: '{bot} börjar – lägst kort på handen.',
+    youStart: 'Du börjar – din {card} är lägst kort på handen.',
+    playStatusBot: '{bot} börjar – lägst kort på handen. Väntar på {bot}…',
+    playStatusYou: 'Du börjar – lägst kort på handen. Din tur.',
+    protoEnd: 'Här slutar prototypen.',
+    ok: 'Spela',
+    skip: 'Hoppa över animationer', unskip: 'Visa animationer',
+    proto: 'Prototyp S-016.2 – exempeldata, bottarna följer ett manus.',
+    restart: 'Börja om',
+    you: 'Du', bot: 'Bot {n}',
+    possessive: '{name}:s',
+  },
+  en: {
+    title: 'Preparation round',
+    playTitle: 'Play begins',
+    intro: 'Before play begins you may freely move cards between your hand and your spots, and place a hand card onto an opponent\'s spot of the same rank. Press Ready when you are satisfied.',
+    rulesShow: 'What may I do?',
+    rulesHide: 'Hide',
+    rules: [
+      'Freely move cards between your hand and your own open table cards: swap a hand card for an open table card that lies alone on its spot, or put a hand card of the same rank on top of one of your own. Every spot keeps at least one card.',
+      'Place a hand card onto any opponent\'s open table card of the same rank – they then have 2+ cards there. After each such card you refill your hand to 3 from the draw pile – with 3 or more already, you draw nothing.',
+      'Everyone may pick extra cards (the ones on top) up from their spots into their hand – but every spot keeps at least one card.',
+      'You can have more than 3 cards in hand if extras come from your own open table cards – but never from the draw pile.',
+    ],
+    drag: 'Draw pile', hogen: 'The pile', empty: 'Empty',
+    myPlatser: 'Your spots', myHand: 'Your hand',
+    handCount: 'Hand: {n}',
+    klar: 'Ready', klarChip: 'Ready',
+    klarAgain: 'Ready again',
+    botsWorking: 'The bots are making their moves…',
+    youAreKlar: 'You are ready.',
+    statusStart: 'Arrange your cards. No hurry – press Ready when you are satisfied.',
+    statusAgain: 'Your move again. Press Ready when you are satisfied.',
+    selHand: '{card} selected. Tap a spot with a gold frame.',
+    selPlats: '{card} selected. Tap a card in your hand to swap.',
+    chipSwap: 'Swap', chipLay: 'Place',
+    takeUp: 'Pick up {n}',
+    newTag: 'New',
+    fromTag: 'From {bot}',
+    rRank: 'Same rank only: your {card} cannot go on {whose} {rank}.',
+    rMulti: 'This spot holds {n} cards and cannot be swapped away. Only the same rank goes there – or pick the extras up first.',
+    rMultiSel: 'This spot holds {n} cards and cannot be swapped away. Tap Pick up to take the extras.',
+    rPickFirst: 'First choose a hand card to place on {bot}.',
+    rOwnOnly: 'You can only swap with your own spots.',
+    rWait: 'Wait – the bots are making their moves.',
+    rOver: 'The preparation round is over.',
+    youSwap: 'You put out {out} and took {in} into your hand.',
+    youLayOwn: 'You put {card} on {rank}.',
+    youTake: 'You picked up {cards}.',
+    youLayOpp: 'You placed {card} on {whose} {rank}.',
+    youDrew: ' You drew {cards}.',
+    youDrewNone: ' You drew nothing – you already have 3 cards.',
+    deckEmpty: ' The draw pile is empty – you drew nothing.',
+    botSwap: '{bot} put out {out} and took {in} into its hand.',
+    botTake: '{bot} picked {cards} up from its spot.',
+    botLayYou: '{bot} placed {arank} on {rank}.',
+    botLayBot: '{bot} placed {arank} on {whose} {rank}.',
+    botDrew: ' {bot} drew {n} card(s).',
+    lifted: ' {bot} is no longer ready.',
+    botKlar: '{bot} is ready.',
+    liftTitle: 'You are no longer ready',
+    liftBody: 'Make more moves if you like – you can pick the card up with Pick up – and press Ready again.',
+    confirmTitle: 'Place on {bot}?',
+    confirmBody: 'You place your {card} on {whose} {rank}. This cannot be undone. Then you refill your hand to 3 cards from the draw pile.',
+    confirmNote: 'You are only asked the first time in a game.',
+    confirmOk: 'Place {card}',
+    cancel: 'Cancel',
+    endTitle: 'The preparation round is over',
+    allKlar: 'Everyone is ready.',
+    botStarts: '{bot} goes first – lowest card in hand.',
+    youStart: 'You go first – your {card} is the lowest card in hand.',
+    playStatusBot: '{bot} goes first – lowest card in hand. Waiting for {bot}…',
+    playStatusYou: 'You go first – lowest card in hand. Your turn.',
+    protoEnd: 'The prototype ends here.',
+    ok: 'Play',
+    skip: 'Skip animations', unskip: 'Show animations',
+    proto: 'Prototype S-016.2 – sample data, the bots follow a script.',
+    restart: 'Start over',
+    you: 'You', bot: 'Bot {n}',
+    possessive: '{name}\'s',
+  },
+};
+
+let LANG = 'sv';
+function t(key, p) {
+  let s = STR[LANG][key];
+  if (p) for (const k in p) s = s.split('{' + k + '}').join(String(p[k]));
+  return s;
+}
+
+/* Rank words. "en 7:a", "din 7:a", "Bot 1:s 8:a"; "a 7", "your 7", "Bot 1's 8". */
+const RANK_SV = { J: ['en knekt', 'knekt'], Q: ['en dam', 'dam'], K: ['en kung', 'kung'], A: ['ett ess', 'ess'], '2': ['en tvåa', 'tvåa'], '10': ['en tia', 'tia'] };
+const RANK_EN = { J: 'jack', Q: 'queen', K: 'king', A: 'ace', '2': '2', '10': '10' };
+function aRank(r) {
+  if (LANG === 'sv') return RANK_SV[r] ? RANK_SV[r][0] : 'en ' + r + ':a';
+  const w = RANK_EN[r] || r;
+  return (/^(8|ace)$/.test(w) ? 'an ' : 'a ') + w;
+}
+function bareRank(r) {
+  if (LANG === 'sv') return RANK_SV[r] ? RANK_SV[r][1] : r + ':a';
+  return RANK_EN[r] || r;
+}
+/* "din 7:a" / "ditt ess" */
+function yourRank(r) {
+  if (LANG === 'sv') return (r === 'A' ? 'ditt ' : 'din ') + bareRank(r);
+  return 'your ' + bareRank(r);
+}
+
+/* ═════════ Cards and sample data ═════════ */
+
+const ORDER = ['3','4','5','6','7','8','9','J','Q','K','A','2','10'];
+const val = (c) => ORDER.indexOf(c.r);
+const C = (s) => ({ r: s.slice(0, -1), s: s.slice(-1) });
+const lbl = (c) => c.r + c.s;
+const cid = (c) => c.r + c.s;
+const top = (plats) => plats[plats.length - 1];
+
+function deal() {
+  // DESIGN CHOICE: three bots, the most the app offers, to test the tightest layout.
+  // The sample deal makes all four moves possible from the start:
+  //   swap K♥ out onto a plats; lay 7♣ on your own 7♠;
+  //   lay 4♦ on Bot 1's 4♠; take up extras once a plats has them.
+  return {
+    players: [
+      { id: 0, human: true, hand: ['4♦','K♥','7♣'].map(C), platser: [['7♠'],['5♥'],['Q♦']].map((p) => p.map(C)), klar: false },
+      // Scripted bots. capHuman = cards it may still lay on you (Q-24 per-game cap); capBot = on other bots.
+      { id: 1, hand: ['A♥','3♦','6♠'].map(C), platser: [['4♠'],['J♣'],['8♥']].map((p) => p.map(C)), klar: false, capHuman: 0, capBot: 0 },
+      { id: 2, hand: ['7♦','5♠','4♣'].map(C), platser: [['9♦'],['J♠'],['A♠']].map((p) => p.map(C)), klar: false, capHuman: 1, capBot: 0 },
+      { id: 3, hand: ['8♣','10♦','Q♥'].map(C), platser: [['K♠'],['5♣'],['3♥']].map((p) => p.map(C)), klar: false, capHuman: 0, capBot: 1 },
+    ],
+    deck: ['6♥','9♠','3♣','2♦','J♥','8♦','5♦','K♣','10♠','2♣','6♦','9♥','Q♠','4♥','A♦','10♣'].map(C),
+  };
+}
+
+/* ═════════ State ═════════ */
+
+let S;
+function reset() {
+  const d = deal();
+  S = {
+    players: d.players, deck: d.deck,
+    phase: 'human',          // human | bots | ended | play
+    round: 1,                // 1 = first step, >1 = acting again after a lift
+    sel: null,               // { zone: 'hand', i } | { zone: 'plats', p }
+    firstLayConfirmed: false, // Q-23: asked once per game
+    confirm: null,
+    showRules: false,
+    moved: false,
+    status: t('statusStart'),
+    msg: null,               // { text, refuse }
+    shake: null,
+    arrive: new Set(),       // card ids to animate in, consumed by one render
+    glow: new Map(),         // card id -> expiry time
+    marks: {},               // your plats index -> bot name, for what bots laid on you
+    touched: [],             // lines describing what bots did to you this bots' step
+    activeBot: null,
+    skip: false,
+    starter: null,
+    timer: null,
+  };
+}
+
+const name = (pl) => pl.human ? t('you') : t('bot', { n: pl.id });
+const whose = (pl) => t('possessive', { name: name(pl) });
+const me = () => S.players[0];
+const bots = () => S.players.slice(1);
+
+/* ═════════ Rules (the engine's job in the real game; here only enough to try it) ═════════ */
+
+function drawUpTo3(pl) {
+  const drawn = [];
+  while (pl.hand.length < 3 && S.deck.length) { const c = S.deck.shift(); pl.hand.push(c); drawn.push(c); }
+  return drawn;
+}
+
+/** What tapping your own plats p does with hand card c: 'lay' | 'swap' | null (refused). */
+function ownAction(c, p) {
+  const plats = me().platser[p];
+  if (top(plats).r === c.r) return 'lay';           // Q-17: same rank on your own plats, no draw
+  if (plats.length === 1) return 'swap';            // Q-17: swap only a card lying alone
+  return null;                                       // Q-16/Q-17: different rank on a plats with several
+}
+
+function glow(c, ms) { S.glow.set(cid(c), Date.now() + (ms || 2600)); }
+
+function humanSwap(i, p) {
+  S.moved = true;
+  const pl = me(), c = pl.hand[i], out = pl.platser[p][0];
+  pl.hand[i] = out; pl.platser[p] = [c]; S.glow.delete(cid(out));
+  S.sel = null; delete S.marks[p];
+  S.status = t('youSwap', { out: lbl(c), in: lbl(out) }); S.msg = null;
+}
+function humanLayOwn(i, p) {
+  S.moved = true;
+  const pl = me(), c = pl.hand.splice(i, 1)[0];
+  pl.platser[p].push(c);
+  S.sel = null;
+  S.status = t('youLayOwn', { card: lbl(c), rank: yourRank(c.r) }); S.msg = null;
+}
+function humanTakeUp(p) {
+  S.moved = true;
+  const pl = me(), extras = pl.platser[p].splice(1);
+  pl.hand.push(...extras);
+  extras.forEach((c) => { S.arrive.add(cid(c)); S.glow.delete(cid(c)); });
+  S.sel = null; delete S.marks[p];
+  S.status = t('youTake', { cards: extras.map(lbl).join(' ') }); S.msg = null;
+}
+function humanLayOpp(i, b, p) {
+  S.moved = true;
+  const pl = me(), bot = S.players[b], c = pl.hand.splice(i, 1)[0];
+  const target = bot.platser[p];
+  const rank = top(target).r;
+  target.push(c); glow(c);
+  const wasKlar = bot.klar; bot.klar = false;   // Q-26: laying on a Klar player lifts their Klar
+  const before = pl.hand.length;
+  const drawn = drawUpTo3(pl);
+  drawn.forEach((d) => { S.arrive.add(cid(d)); glow(d, 3000); });
+  let s = t('youLayOpp', { card: lbl(c), whose: whose(bot), rank: bareRank(rank) });
+  if (drawn.length) s += t('youDrew', { cards: drawn.map(lbl).join(' ') });
+  else if (before >= 3) s += t('youDrewNone');
+  else s += t('deckEmpty');
+  if (wasKlar) s += t('lifted', { bot: name(bot) });
+  S.status = s; S.sel = null; S.msg = null;
+}
+
+/* ═════════ Scripted bots ═════════
+   Not the real bot policy (S-016.5). Each bot, in seat order, repeats:
+   take up extras (not 2s or 10s), put its best cards out, lay a 3–9 on you
+   while its cap lasts, lay a 3–9 on another bot while its cap lasts, then Klar.
+   Bot 2 lays one card on you; Bot 3 lays one on Bot 1, whose Klar is then lifted. */
+
+function botStep(bot) {
+  // 1. Take up extras (Q-24, levels 2–5), unless they are 2s or 10s.
+  for (let p = 0; p < 3; p++) {
+    const pl = bot.platser[p];
+    if (pl.length > 1 && pl[0].r !== '2' && pl[0].r !== '10') {
+      const extras = pl.splice(1); bot.hand.push(...extras);
+      return { text: t('botTake', { bot: name(bot), cards: extras.map(lbl).join(' ') }) };
+    }
+  }
+  // 2. Arrange: swap its best hand card with its weakest single-card plats, while that improves.
+  let low = -1;
+  for (let p = 0; p < 3; p++) if (bot.platser[p].length === 1 && (low < 0 || val(bot.platser[p][0]) < val(bot.platser[low][0]))) low = p;
+  if (low >= 0 && bot.hand.length) {
+    let hi = 0; bot.hand.forEach((c, i) => { if (val(c) > val(bot.hand[hi])) hi = i; });
+    if (val(bot.hand[hi]) > val(bot.platser[low][0])) {
+      const c = bot.hand[hi], out = bot.platser[low][0];
+      bot.hand[hi] = out; bot.platser[low] = [c]; glow(c, 1800);
+      return { text: t('botSwap', { bot: name(bot), out: lbl(c), in: lbl(out) }) };
+    }
+  }
+  const low39 = (c) => val(c) <= ORDER.indexOf('9');
+  // 3. Lay on you, within its per-game cap (Q-10, Q-24).
+  if (bot.capHuman > 0) {
+    for (let i = 0; i < bot.hand.length; i++) {
+      const c = bot.hand[i]; if (!low39(c)) continue;
+      const p = me().platser.findIndex((pl) => top(pl).r === c.r);
+      if (p < 0) continue;
+      bot.hand.splice(i, 1); me().platser[p].push(c); bot.capHuman--;
+      glow(c, 60000); S.marks[p] = name(bot);
+      const drawn = drawUpTo3(bot);
+      const line = t('botLayYou', { bot: name(bot), arank: aRank(c.r), rank: yourRank(c.r) });
+      S.touched.push(line);
+      me().klar = false;                               // Q-26
+      return { text: line + (drawn.length ? t('botDrew', { bot: name(bot), n: drawn.length }) : ''), slow: true };
+    }
+  }
+  // 4. Lay on another bot, within its cap.
+  if (bot.capBot > 0) {
+    for (let i = 0; i < bot.hand.length; i++) {
+      const c = bot.hand[i]; if (!low39(c)) continue;
+      for (const other of bots()) {
+        if (other === bot) continue;
+        const p = other.platser.findIndex((pl) => top(pl).r === c.r);
+        if (p < 0) continue;
+        bot.hand.splice(i, 1); other.platser[p].push(c); bot.capBot--; glow(c, 2600);
+        const wasKlar = other.klar; other.klar = false;  // Q-26
+        const drawn = drawUpTo3(bot);
+        let s = t('botLayBot', { bot: name(bot), arank: aRank(c.r), whose: whose(other), rank: bareRank(c.r) });
+        if (drawn.length) s += t('botDrew', { bot: name(bot), n: drawn.length });
+        if (wasKlar) s += t('lifted', { bot: name(other) });
+        return { text: s, slow: true };
+      }
+    }
+  }
+  bot.klar = true;
+  return { text: t('botKlar', { bot: name(bot) }) };
+}
+
+const NORMAL = 900, SLOW = 1700, FAST = 90;   // DESIGN CHOICE: bot pacing, close to play pacing
+
+function runBots() {
+  const next = bots().find((b) => !b.klar);
+  if (!next) { S.activeBot = null; afterBots(); return; }
+  S.activeBot = next.id;
+  const step = botStep(next);
+  S.status = step.text;
+  render();
+  S.timer = setTimeout(runBots, S.skip ? FAST : (step.slow ? SLOW : NORMAL));
+}
+
+function afterBots() {
+  if (!me().klar) {
+    // Q-26: someone laid on you after your Klar, so you act again with every move allowed.
+    S.phase = 'human'; S.round++; S.msg = null;
+    S.status = t('statusAgain');
+    render();
+    return;
+  }
+  endRound();
+}
+
+function pressKlar() {
+  me().klar = true;
+  S.sel = null; S.msg = null; S.marks = {}; S.touched = []; S.glow.clear();
+  S.phase = 'bots';
+  S.status = t('botsWorking');
+  render();
+  S.timer = setTimeout(runBots, S.skip ? FAST : 500);
+}
+
+/* Q-21: lowest hand card after förberedelserundan starts; ties break on the next lowest. */
+function findStarter() {
+  const sorted = S.players.filter((p) => p.hand.length).map((p) => ({ p, v: p.hand.map(val).sort((a, b) => a - b) }));
+  sorted.sort((a, b) => {
+    for (let i = 0; i < Math.max(a.v.length, b.v.length); i++) {
+      if (a.v[i] === undefined) return 1; if (b.v[i] === undefined) return -1;
+      if (a.v[i] !== b.v[i]) return a.v[i] - b.v[i];
+    }
+    return a.p.id - b.p.id;
+  });
+  return sorted[0].p;
+}
+
+function endRound() {
+  S.phase = 'ended';
+  S.starter = findStarter();
+  S.status = t('allKlar');
+  render();
+  // DESIGN CHOICE: the end card closes itself after a moment, or on a tap.
+  S.timer = setTimeout(startPlay, S.skip ? 1200 : 3200);
+}
+function startPlay() {
+  if (S.phase !== 'ended') return;
+  clearTimeout(S.timer);
+  S.phase = 'play';
+  render();
+}
+
+/* ═════════ Taps ═════════ */
+
+function refuse(text, key) { S.msg = { text, refuse: true }; S.shake = key; render(); }
+
+function onTap(el) {
+  const a = el.dataset.act;
+  if (a === 'lang') { LANG = el.dataset.lang; document.documentElement.lang = LANG; if (S.phase === 'human' && !S.sel && !S.msg) S.status = t(S.round > 1 ? 'statusAgain' : 'statusStart'); render(); return; }
+  if (a === 'restart') { clearTimeout(S.timer); reset(); render(); return; }
+  if (a === 'rules') { S.showRules = !S.showRules; render(); return; }
+  if (a === 'skip') { S.skip = !S.skip; render(); return; }
+  if (a === 'endok') { startPlay(); return; }
+  if (a === 'cancel') { S.confirm = null; render(); return; }
+  if (a === 'confirm') { const c = S.confirm; S.confirm = null; S.firstLayConfirmed = true; humanLayOpp(c.i, c.b, c.p); render(); return; }
+
+  if (S.phase === 'bots') { refuse(t('rWait'), null); return; }
+  if (S.phase !== 'human') { refuse(t('rOver'), null); return; }
+
+  if (a === 'klar') { pressKlar(); return; }
+
+  if (a === 'hand') {
+    const i = +el.dataset.i;
+    if (S.sel && S.sel.zone === 'plats') { humanSwap(i, S.sel.p); render(); return; }
+    if (S.sel && S.sel.zone === 'hand' && S.sel.i === i) { S.sel = null; S.msg = null; render(); return; }
+    S.sel = { zone: 'hand', i }; S.msg = { text: t('selHand', { card: lbl(me().hand[i]) }) }; render(); return;
+  }
+
+  if (a === 'take') { humanTakeUp(+el.dataset.p); render(); return; }
+
+  if (a === 'own') {
+    const p = +el.dataset.p, plats = me().platser[p];
+    if (S.sel && S.sel.zone === 'hand') {
+      const c = me().hand[S.sel.i], what = ownAction(c, p);
+      if (what === 'lay') humanLayOwn(S.sel.i, p);
+      else if (what === 'swap') humanSwap(S.sel.i, p);
+      else { refuse(t('rMulti', { n: plats.length }), 'own' + p); return; }
+      render(); return;
+    }
+    if (S.sel && S.sel.zone === 'plats' && S.sel.p === p) { S.sel = null; S.msg = null; render(); return; }
+    if (plats.length > 1) { S.sel = null; refuse(t('rMultiSel', { n: plats.length }), 'own' + p); return; }
+    S.sel = { zone: 'plats', p }; S.msg = { text: t('selPlats', { card: lbl(plats[0]) }) }; render(); return;
+  }
+
+  if (a === 'opp') {
+    const b = +el.dataset.b, p = +el.dataset.p, bot = S.players[b], plats = bot.platser[p];
+    if (S.sel && S.sel.zone === 'plats') { refuse(t('rOwnOnly'), 'opp' + b + p); return; }
+    if (!S.sel) { refuse(t('rPickFirst', { bot: name(bot) }), 'opp' + b + p); return; }
+    const c = me().hand[S.sel.i];
+    if (top(plats).r !== c.r) { refuse(t('rRank', { card: lbl(c), whose: whose(bot), rank: bareRank(top(plats).r) }), 'opp' + b + p); return; }
+    if (!S.firstLayConfirmed) { S.confirm = { i: S.sel.i, b, p }; render(); return; }
+    humanLayOpp(S.sel.i, b, p); render(); return;
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (el && !el.disabled) onTap(el);
+});
+
+/* ═════════ Rendering ═════════ */
+
+function cardHtml(c, cls, extra) {
+  extra = extra || {};
+  const classes = ['card', cls];
+  if (!c) { classes.push('card-back'); return `<div class="${classes.join(' ')}" style="${extra.style || ''}"></div>`; }
+  if (c.s === '♥' || c.s === '♦') classes.push('card-red');
+  const g = S.glow.get(cid(c));
+  if (g && g > Date.now()) classes.push('glow');
+  if (extra.cls) classes.push(extra.cls);
+  if (S.arrive.has(cid(c))) classes.push('arrive');
+  return `<div class="${classes.join(' ')}" style="${extra.style || ''}" aria-label="${lbl(c)}"><span class="corner">${c.r}<span>${c.s}</span></span><span class="centre">${c.s}</span>${extra.tag ? `<span class="new-tag">${extra.tag}</span>` : ''}</div>`;
+}
+
+/*
+ * DESIGN CHOICE, how a plats is drawn (B-019 fix and S-016.3 placeholder until the game-artist delivers):
+ * the dolt bordskort lies beneath and peeks out below; the öppna bordskort fan upward from it,
+ * so every card's corner shows; a badge counts them when there are two or more.
+ * Opponents' platser are drawn exactly like yours, only smaller.
+ */
+function stackHtml(plats, size) {
+  const g = size === 'opp' ? { w: 26, h: 36, d: 7, f: 8 } : { w: 52, h: 72, d: 14, f: 16 };
+  const n = plats.length;
+  const height = g.h + g.d + (n - 1) * g.f;
+  let html = `<div class="stack" style="width:${g.w}px;height:${height}px">`;
+  html += cardHtml(null, 'c-' + size, { style: `top:${(n - 1) * g.f + g.d}px` });
+  plats.forEach((c, i) => { html += cardHtml(c, 'c-' + size, { style: `top:${(n - 1 - i) * g.f}px` }); });
+  if (n > 1) html += `<span class="count">${n}</span>`;
+  return html + '</div>';
+}
+
+function render() {
+  const pl = me();
+  const humanTurn = S.phase === 'human';
+  const selHand = humanTurn && S.sel && S.sel.zone === 'hand' ? pl.hand[S.sel.i] : null;
+  const selPlats = humanTurn && S.sel && S.sel.zone === 'plats' ? S.sel.p : null;
+  const title = S.phase === 'play' ? t('playTitle') : t('title');
+
+  let h = '<div class="screen">';
+
+  // Header
+  h += `<div class="head"><h1>${title}</h1><div class="lang">
+    <button class="lang-btn ${LANG === 'sv' ? 'lang-on' : ''}" data-act="lang" data-lang="sv">SV</button>
+    <button class="lang-btn ${LANG === 'en' ? 'lang-on' : ''}" data-act="lang" data-lang="en">EN</button></div></div>`;
+  if (S.phase !== 'play') {
+    // DESIGN CHOICE: the one-line explanation shows until the first move, then folds into the link.
+    const intro = S.moved ? '' : t('intro') + ' ';
+    h += `<p class="intro">${intro}<button class="rules-toggle" data-act="rules">${S.showRules ? t('rulesHide') : t('rulesShow')}</button></p>`;
+    if (S.showRules) h += `<ul class="rules">${STR[LANG].rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
+  }
+
+  // Q-26 banner: you were laid on after your Klar.
+  if (humanTurn && S.round > 1 && S.touched.length) {
+    h += `<div class="banner"><strong>${t('liftTitle')}</strong><ul>${S.touched.map((l) => `<li>${l}</li>`).join('')}</ul>${t('liftBody')}</div>`;
+  }
+  if (S.phase === 'play') {
+    const s = S.starter;
+    h += `<div class="banner"><strong>${t('endTitle')}</strong>${s.human ? t('youStart', { card: lbl(lowest(s)) }) : t('botStarts', { bot: name(s) })}</div>`;
+  }
+
+  // Opponents
+  h += '<div class="opponents">';
+  for (const b of bots()) {
+    const active = S.activeBot === b.id && S.phase === 'bots';
+    h += `<div class="opponent ${active ? 'opponent-active' : ''}"><div class="opp-head"><span class="opp-name">${name(b)}</span>`;
+    h += b.klar && S.phase !== 'play' ? `<span class="klar-chip">${t('klarChip')}</span>` : '';
+    h += '</div>';
+    // B-019: the hand is a count in words, never a card back that looks like one more card on the table.
+    h += `<div class="opp-hand" style="padding:0 2px;margin:-2px 0 2px">${t('handCount', { n: b.hand.length })}</div>`;
+    h += '<div class="opp-platser">';
+    b.platser.forEach((plats, p) => {
+      const isTarget = selHand && top(plats).r === selHand.r;
+      const cls = isTarget ? 'target' : (selHand || selPlats !== null ? 'dim' : '');
+      const key = 'opp' + b.id + p;
+      h += `<button class="plats-btn ${cls} ${S.shake === key ? 'shake' : ''}" data-act="opp" data-b="${b.id}" data-p="${p}" aria-label="${whose(b)} ${bareRank(top(plats).r)}">`;
+      h += stackHtml(plats, 'opp');
+      h += '</button>';
+    });
+    h += '</div></div>';
+  }
+  h += '</div>';
+
+  // DESIGN CHOICE: during förberedelserundan högen is not used, so only dragstapeln shows, beside the status line.
+  const status = S.phase === 'play'
+    ? (S.starter.human ? t('playStatusYou') : t('playStatusBot', { bot: name(S.starter) }))
+    : S.status;
+  const drag = `<div class="pile-slot"><span class="slot-label">${t('drag')}</span>` +
+    (S.deck.length ? `<div class="stack" style="width:46px;height:64px">${cardHtml(null, 'c-pile')}</div><span class="pile-count">${S.deck.length}</span>` : `<div class="empty-slot">${t('empty')}</div>`) + '</div>';
+  if (S.phase === 'play') {
+    h += `<div class="middle">${drag}<div class="pile-slot"><span class="slot-label">${t('hogen')}</span><div class="empty-slot">${t('empty')}</div></div></div>`;
+    h += `<div class="status" role="status">${status}</div>`;
+  } else {
+    h += `<div class="status-row">${drag}<div class="status" role="status">${status}</div></div>`;
+  }
+
+  // Your platser
+  h += `<div class="zone-label">${t('myPlatser')}</div><div class="my-platser">`;
+  const anyMark = S.phase !== 'play' && Object.keys(S.marks).length > 0;
+  const anyExtras = humanTurn && pl.platser.some((x) => x.length > 1);
+  pl.platser.forEach((plats, p) => {
+    let chip = '', cls = '';
+    if (selHand) {
+      const what = ownAction(selHand, p);
+      if (what) { cls = 'target'; chip = what === 'lay' ? t('chipLay') : t('chipSwap'); } else cls = 'dim';
+    } else if (selPlats !== null) cls = selPlats === p ? 'picked' : 'dim';
+    const key = 'own' + p;
+    const mark = S.marks[p];
+    h += `<div class="under">`;
+    if (anyMark) h += mark ? `<span class="from-tag">${t('fromTag', { bot: mark })}</span>` : `<span class="from-tag chip-ghost">.</span>`;
+    h += `<button class="plats-btn ${cls} ${S.shake === key ? 'shake' : ''}" data-act="own" data-p="${p}">${stackHtml(plats, 'mine')}${chip ? `<span class="chip">${chip}</span>` : ''}</button>`;
+    if (anyExtras) h += plats.length > 1
+      ? `<button class="secondary take-btn" data-act="take" data-p="${p}">${t('takeUp', { n: plats.length - 1 })}</button>`
+      : `<span class="take-btn chip-ghost" style="border:none">.</span>`;
+    h += '</div>';
+  });
+  h += '</div>';
+
+  // Message line: selection help or refusal, right above the hand where the thumb is.
+  h += `<div class="msg ${S.msg && S.msg.refuse ? 'msg-refuse' : ''}" role="alert">${S.msg ? S.msg.text : ''}</div>`;
+
+  // Hand
+  const width = Math.min(window.innerWidth, 560) - 24;
+  const n = pl.hand.length, W = 62;
+  const step = n <= 1 ? 48 : Math.max(14, Math.min(48, Math.floor((width - W) / (n - 1))));
+  const total = n ? W + step * (n - 1) : 0;
+  const left0 = Math.max(0, (width - total) / 2);
+  h += `<div class="hand" aria-label="${t('myHand')}">`;
+  pl.hand.forEach((c, i) => {
+    const isSel = selHand && S.sel.i === i;
+    const tag = S.arrive.has(cid(c)) || (S.glow.get(cid(c)) > Date.now() && S.phase === 'human') ? t('newTag') : '';
+    h += `<div data-act="hand" data-i="${i}" class="hand-card ${isSel ? 'sel' : ''}" style="left:${left0 + i * step}px;z-index:${i + 1}">${cardHtml(c, 'c-hand', { style: 'position:relative', cls: selPlats !== null ? 'target-hand' : '', tag })}</div>`;
+  });
+  h += '</div>';
+
+  // Bottom bar
+  h += '<div class="bar">';
+  if (S.phase === 'human') {
+    h += `<button class="primary" data-act="klar">${S.round > 1 ? t('klarAgain') : t('klar')}</button>`;
+  } else if (S.phase === 'bots') {
+    h += `<button class="primary" disabled>${t('botsWorking')}</button><div class="bar-note">${t('youAreKlar')}</div>`;
+  } else if (S.phase === 'ended') {
+    h += `<button class="primary" disabled>${t('allKlar')}</button>`;
+  } else {
+    h += `<div class="bar-note">${t('protoEnd')}</div><button class="secondary" data-act="restart">${t('restart')}</button>`;
+  }
+  h += `<div class="proto"><button data-act="skip">${S.skip ? t('unskip') : t('skip')}</button> · ${t('proto')} <button data-act="restart">${t('restart')}</button></div>`;
+  h += '</div></div>';
+
+  // First lay on an opponent in this game (Q-23)
+  if (S.confirm) {
+    const c = pl.hand[S.confirm.i], bot = S.players[S.confirm.b];
+    h += `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true">
+      <h2>${t('confirmTitle', { bot: name(bot) })}</h2>
+      <p>${t('confirmBody', { card: lbl(c), whose: whose(bot), rank: bareRank(c.r) })}</p>
+      <p class="small">${t('confirmNote')}</p>
+      <div class="sheet-buttons"><button class="secondary" data-act="cancel">${t('cancel')}</button><button class="primary" data-act="confirm">${t('confirmOk', { card: lbl(c) })}</button></div>
+    </div></div>`;
+  }
+
+  // End of förberedelserundan: who starts, and why (Q-21)
+  if (S.phase === 'ended') {
+    const s = S.starter;
+    h += `<div class="overlay overlay-centre" data-act="endok"><div class="endcard">
+      <h2>${t('endTitle')}</h2>
+      <p class="starter">${s.human ? t('youStart', { card: lbl(lowest(s)) }) : t('botStarts', { bot: name(s) })}</p>
+      <button class="primary" data-act="endok">${t('ok')}</button></div></div>`;
+  }
+
+  document.getElementById('app').innerHTML = h;
+  S.arrive.clear();
+  S.shake = null;
+  scheduleGlowRefresh();
+}
+
+function lowest(pl) { return pl.hand.slice().sort((a, b) => val(a) - val(b))[0]; }
+
+let glowTimer = null;
+function scheduleGlowRefresh() {
+  clearTimeout(glowTimer);
+  const now = Date.now();
+  let next = Infinity;
+  S.glow.forEach((exp, k) => { if (exp <= now) S.glow.delete(k); else next = Math.min(next, exp); });
+  if (next < Infinity && next - now < 30000) glowTimer = setTimeout(render, next - now + 20);
+}
+
+window.addEventListener('resize', () => render());
+reset();
+render();
+</script>
+</body>
+</html>
