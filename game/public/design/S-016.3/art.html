@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>S-016.3 · Several cards on one plats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+<!--
+  Design preview for S-016.3, generated from the art in game/src/ui/art/.
+  The styles below are copies: the card rules of game/src/styles.css, then
+  game/src/ui/art/platser.css unchanged, then rules for this page only.
+  Everything on the page is drawn at real size, so a phone shows it 1:1.
+-->
+<style>
+:root {
+  --felt: #162f1e;
+  --felt-light: #1e3f28;
+  --felt-dark: #0d1f12;
+  --gold: #d4a853;
+  --gold-light: #ecc878;
+  --gold-dim: rgba(212, 168, 83, 0.15);
+  --cream: #f2ede4;
+  --card-white: #faf8f4;
+  --red: #c0392b;
+  --black: #1a1a1a;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--felt);
+  background-image:
+    radial-gradient(ellipse at 15% 10%, rgba(30, 63, 40, 0.9) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(13, 31, 18, 0.9) 0%, transparent 55%);
+  color: var(--cream);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.screen {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── Cards ──────────────────────────────────────────────────────────────── */
+
+.card {
+  position: relative;
+  background: var(--card-white);
+  color: var(--black);
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  user-select: none;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.card-tiny { width: 26px; height: 36px; border-radius: 3px; }
+.card-small { width: 46px; height: 64px; }
+.card-medium { width: 62px; height: 86px; }
+.card-large { width: 132px; height: 184px; border-radius: 10px; }
+
+.card-red { color: var(--red); }
+
+.card-back {
+  background:
+    repeating-linear-gradient(45deg, var(--felt-light) 0 4px, var(--felt-dark) 4px 8px);
+  border-color: rgba(212, 168, 83, 0.4);
+}
+
+.card-corner {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.card-large .card-corner { font-size: 1.3rem; top: 8px; left: 10px; }
+.card-tiny .card-corner { font-size: 0.55rem; top: 2px; left: 2px; }
+
+.card-suit { font-size: 0.9em; }
+
+.card-centre { font-size: 1.5rem; opacity: 0.9; }
+.card-large .card-centre { font-size: 3.4rem; }
+.card-tiny .card-centre { font-size: 0.8rem; }
+.card-small .card-centre { font-size: 1.2rem; }
+
+.card-clickable { cursor: pointer; }
+.card-clickable:hover { transform: translateY(-3px); }
+
+.card-selected {
+  transform: translateY(-14px);
+  box-shadow: 0 0 0 2px var(--gold), 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+
+.card-dimmed { opacity: 0.55; }
+
+/* ── Opponents ──────────────────────────────────────────────────────────── */
+
+.opponents {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.opponent {
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 6px 8px;
+  min-width: 96px;
+}
+
+.opponent-active {
+  border-color: var(--gold);
+  background: var(--gold-dim);
+}
+
+.opponent-name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gold-light);
+  margin-bottom: 4px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.badge { color: var(--gold); }
+
+.opponent-cards { display: flex; gap: 8px; align-items: center; }
+.opponent-hand { position: relative; display: flex; align-items: center; gap: 3px; }
+.opponent-table { display: flex; gap: 2px; }
+
+.count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--cream);
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+  padding: 0 5px;
+}
+
+
+/* ════ game/src/ui/art/platser.css ════ */
+/*
+ * S-016.3: how a plats looks — one to four öppna bordskort of the same rank
+ * over one dolt bordskort — and how a bot's hand count looks (B-019).
+ *
+ * Builds on the card rules in ../../styles.css (.card, .card-small,
+ * .card-tiny, .card-back, .card-selected, .card-dimmed). Nothing here changes
+ * those rules outside a .plats or a .bot-row, so it can be imported next to
+ * styles.css without moving anything else.
+ *
+ * Markup, one plats (n = number of öppna bordskort on it, i = 0 at the
+ * bottom of the stack, n-1 on top):
+ *
+ *   <div class="plats plats-small" style="--n: 3">
+ *     <div class="card card-small card-back plats-dolt"></div>
+ *     <div class="card card-small plats-open" style="--i: 0">…</div>
+ *     <div class="card card-small plats-open" style="--i: 1">…</div>
+ *     <div class="card card-small plats-open" style="--i: 2">…</div>
+ *     <span class="plats-count">×3</span>            (optional, see below)
+ *   </div>
+ *
+ * A plats whose öppna bordskort are all played keeps the same box, with only
+ * its dolt bordskort (--n: 1, no .plats-open). An empty plats is
+ * <div class="plats plats-small plats-empty"></div>.
+ */
+
+/* ── Geometry ───────────────────────────────────────────────────────────── */
+
+.plats {
+  /* Card size, matching .card-small / .card-tiny in styles.css. */
+  --w: 46px;
+  --h: 64px;
+  /* How far each further öppet bordskort moves, right (x) and down (y). */
+  --sx: 18px;
+  --sy: 0px;
+  /* How much of the dolt bordskort shows below the öppna: a third of a card. */
+  --peek: 21px;
+  --n: 1;
+
+  position: relative;
+  isolation: isolate; /* keeps the target outline behind the cards, above the box */
+  flex: none;
+  width: calc(var(--w) + (var(--n) - 1) * var(--sx));
+  height: calc(var(--h) + (var(--n) - 1) * var(--sy) + var(--peek));
+}
+
+/*
+ * The human's size. The öppna fan out to the right, 18px apart, so the rank
+ * and suit in every card's corner stay visible — even a 10 — and the player
+ * can see they are the same rank before choosing how many to play. Four
+ * cards on each of three platser is 3 × 100px + gaps: it fits a 320px phone.
+ */
+.plats-small {
+  --w: 46px;
+  --h: 64px;
+  --sx: 18px;
+  --sy: 0px;
+  --peek: 21px; /* 21 / 64 = 33 % */
+}
+
+/*
+ * The bots' size. Three tiny platser have about 95px between them in a bot's
+ * box when three bots share a phone's width, so the stack cannot fan
+ * sideways. Instead every card beneath the top one shows its top edge, 3px
+ * apart, like a small pile seen from the front, and the count says the rest.
+ */
+.plats-tiny {
+  --w: 26px;
+  --h: 36px;
+  --sx: 0px;
+  --sy: 3px;
+  --peek: 12px; /* 12 / 36 = 33 % */
+}
+
+.plats > .card {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* The dolt bordskort lies at the bottom, a third of it showing below. */
+.plats > .plats-dolt {
+  top: calc((var(--n) - 1) * var(--sy) + var(--peek));
+  z-index: 0;
+}
+
+.plats > .plats-open {
+  left: calc(var(--i, 0) * var(--sx));
+  top: calc(var(--i, 0) * var(--sy));
+  z-index: calc(1 + var(--i, 0));
+}
+
+/* At the human's size a 10 needs the corner a pixel further in to clear 18px. */
+.plats-small > .plats-open .card-corner { left: 3px; }
+
+/*
+ * A pile seen from the front: in a tiny stack the lower cards sit higher, so
+ * their top edges show. The edge needs a line to read as a separate card.
+ */
+.plats-tiny > .plats-open {
+  top: calc(var(--i, 0) * var(--sy));
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* ── The dolt bordskort's back, framed so a third of it reads on the felt ─ */
+
+.plats > .card-back {
+  box-shadow:
+    inset 0 0 0 2px var(--felt-dark),
+    inset 0 0 0 3px rgba(212, 168, 83, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  border-color: rgba(212, 168, 83, 0.6);
+}
+
+.plats-tiny > .card-back {
+  box-shadow:
+    inset 0 0 0 1px var(--felt-dark),
+    inset 0 0 0 2px rgba(212, 168, 83, 0.5),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* ── The count: how many cards lie on the plats (shown from two) ────────── */
+
+.plats-count {
+  position: absolute;
+  z-index: 10;
+  right: -6px;
+  top: calc((var(--n) - 1) * var(--sy) - 7px);
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: var(--felt-dark);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 0 1.5px var(--felt-dark), 0 1px 3px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.plats-tiny .plats-count {
+  right: -7px;
+  top: -6px;
+  min-width: 15px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 7px;
+  font-size: 0.56rem;
+  line-height: 13px;
+}
+
+/* ── States ─────────────────────────────────────────────────────────────── */
+
+/*
+ * Selected: the card lifts 14px with a solid gold ring, as in the hand
+ * (.card-selected in styles.css). In a fan each selected card lifts on its own,
+ * so "one of three" and "all three" look different at a glance.
+ */
+.plats > .card-selected {
+  box-shadow: 0 0 0 2px var(--gold), 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * Disabled: opacity would let the stacked cards show through one another, so
+ * a disabled card on a plats is darkened instead. Same meaning as
+ * .card-dimmed, no see-through.
+ */
+.plats > .card-dimmed {
+  opacity: 1;
+  filter: brightness(0.6) saturate(0.6);
+}
+
+/*
+ * Just laid by someone else: a card that landed on this plats since the
+ * player last looked. It does not lift (lifting means "selected"); it glows
+ * and carries a small gold marker pointing down at it. It drops in once and
+ * pulses twice, then stays lit until the player has seen it.
+ */
+.plats > .card-just-laid {
+  box-shadow:
+    0 0 0 1.5px var(--gold-light),
+    0 0 10px 3px rgba(236, 200, 120, 0.65);
+  animation:
+    plats-laid-in 280ms cubic-bezier(0.2, 1.1, 0.4, 1) backwards,
+    plats-laid-glow 900ms ease-in-out 280ms 2;
+}
+
+.plats > .card-just-laid::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -11px;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top: 6px solid var(--gold-light);
+  border-bottom: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+
+.plats-tiny > .card-just-laid {
+  box-shadow:
+    0 0 0 1px var(--gold-light),
+    0 0 6px 2px rgba(236, 200, 120, 0.7);
+}
+
+/* In a tiny pile the marker goes above the edges of the cards beneath. */
+.plats-tiny > .card-just-laid::after {
+  top: calc(-1 * var(--i, 0) * var(--sy) - 8px);
+  border-width: 4px;
+  border-top-width: 5px;
+  border-bottom: 0;
+}
+
+@keyframes plats-laid-in {
+  from { transform: translateY(-18px) scale(1.08); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes plats-laid-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); box-shadow: 0 0 0 2px var(--gold-light), 0 0 16px 6px rgba(236, 200, 120, 0.8); }
+}
+
+/*
+ * A drop target: in förberedelserundan, when the player holds a hand card of
+ * this plats's rank selected, the plats they may lay it on is outlined like
+ * högen is today (.pile-target).
+ */
+.plats-target::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px dashed var(--gold);
+  border-radius: 9px;
+  background: var(--gold-dim);
+  z-index: -1;
+}
+
+.plats-tiny.plats-target::before { inset: -4px; border-radius: 6px; border-width: 1.5px; }
+
+/* Empty: every card played, dolt bordskort included. The place stays. */
+.plats-empty::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc((var(--n) - 1) * var(--sy) + var(--peek));
+  width: var(--w);
+  height: var(--h);
+  border: 1.5px dashed rgba(242, 237, 228, 0.18);
+  border-radius: 6px;
+}
+
+.plats-tiny.plats-empty::before { border-radius: 3px; border-width: 1px; }
+
+/* ── A row of three platser ─────────────────────────────────────────────── */
+
+/* Bottoms line up, so the three dolda bordskort sit on one line. */
+.platser {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+
+.platser-tiny { gap: 5px; }
+
+/* ── A bot's row (B-019) ────────────────────────────────────────────────── */
+
+/*
+ * The bot's name and hand count share the top line; its three platser sit
+ * beneath, drawn like the human's. The hand is no longer a card on the
+ * table, so nothing in the bot's box looks like a card except its platser.
+ */
+.bot-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+/*
+ * The hand count: a fan outline and a number, in a dark pill. It is an icon,
+ * not a card — outlined, not filled, three cards splayed — and it sits on
+ * the name line, apart from the platser.
+ */
+.hand-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--gold-light);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hand-count svg {
+  width: 16px;
+  height: 13px;
+  flex: none;
+}
+
+.hand-count-empty { color: rgba(242, 237, 228, 0.4); }
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+
+.plats > .card {
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plats > .card {
+    transition: none;
+  }
+
+  .plats > .card-just-laid {
+    animation: none;
+  }
+}
+
+
+/* ── The preview page itself ────────────────────────────────────────────── */
+body { padding: 16px 12px 48px; }
+main { max-width: 390px; margin: 0 auto; }
+header h1 { font-size: 1.7rem; }
+header p, section p { font-size: 0.86rem; line-height: 1.5; color: rgba(242, 237, 228, 0.85); margin-top: 6px; }
+section { margin-top: 28px; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(242, 237, 228, 0.55); margin: 16px 0 6px; font-weight: 600; }
+code { font-family: inherit; color: var(--gold-light); }
+.small { font-size: 0.78rem !important; color: rgba(242, 237, 228, 0.6) !important; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-5 { grid-template-columns: repeat(5, 1fr); }
+.cell { background: rgba(0, 0, 0, 0.18); border-radius: 8px; padding: 22px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.stage { min-height: 50px; display: flex; align-items: flex-end; justify-content: center; }
+figcaption { font-size: 0.66rem; text-align: center; color: rgba(242, 237, 228, 0.8); line-height: 1.3; }
+.note { display: block; color: rgba(242, 237, 228, 0.5); }
+.phone { width: 375px; max-width: 100%; margin: 6px auto 0; padding: 10px 0; border: 1px solid rgba(212, 168, 83, 0.25); border-radius: 14px; background: var(--felt); }
+.phone .opponents { padding: 0 6px; }
+.phone-table { display: flex; flex-direction: column; gap: 10px; padding-bottom: 16px; }
+.spacer { height: 70px; border-top: 1px dashed rgba(242, 237, 228, 0.08); border-bottom: 1px dashed rgba(242, 237, 228, 0.08); margin: 0 12px; display: flex; align-items: center; justify-content: center; font-size: 0.66rem; color: rgba(242, 237, 228, 0.3); }
+.spacer::after { content: 'dragstapeln · högen'; }
+.phone-table .platser { margin-top: 14px; gap: 10px; }
+.hand-row { display: flex; justify-content: center; padding-top: 10px; }
+.hand-row .card + .card { margin-left: -14px; }
+.table-stack-today { position: relative; width: 46px; height: 76px; }
+.table-stack-today .card { position: absolute; left: 0; top: 0; }
+.table-stack-today .card-back { top: 12px; }
+.row-tight { display: flex; gap: 2px; }
+.card-dimmed-today { opacity: 0.55; }
+.icon-large { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--gold-light); }
+.icon-large svg { width: 60px; height: 52px; }
+.choices { margin: 8px 0 0 18px; font-size: 0.86rem; line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }
+#replay { background: transparent; color: var(--gold); }
+
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Several cards on one plats</h1>
+<p>S-016.3 · game-artist. After <code>förberedelserundan</code> a <code>plats</code> may hold one to four <code>öppna bordskort</code> of the same rank over one <code>dolt bordskort</code>. Everything here is drawn at the size the game uses: <code>small</code> for the human, <code>tiny</code> for the bots.</p>
+</header>
+
+<section>
+<h2>1. The <code>dolt bordskort</code> peek</h2>
+<p>S-006 asks for roughly a third of the <code>dolt bordskort</code> to show below the <code>öppna</code>. Today 12px of 64 shows: 19&nbsp;%. Proposed: <b>21px of 64 at the human's size and 12px of 36 at the bots'</b>, a third at both sizes. The back also gets a thin gold frame, so a third of it reads as a card on the dark felt and not as a stripe of cloth.</p>
+<div class="grid grid-4">
+<figure class="cell"><div class="stage"><div class="table-stack-today"><div class="card card-small card-back " aria-hidden="true"></div><div class="card card-small card-red " aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div></div></div><figcaption>Today, small<span class="note">19 %, no frame</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 1"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div></div></div><figcaption>Proposed, small<span class="note">33 %</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="row-tight"><div class="card card-tiny card-red " aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-tiny card-back " aria-hidden="true"></div></div></div><figcaption>Today, tiny<span class="note">beside, not beneath (B-019)</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny card-red plats-open " style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div></div></div><figcaption>Proposed, tiny<span class="note">33 %</span></figcaption></figure>
+</div>
+</section>
+<section>
+<h2>2. The human's <code>platser</code> (<code>small</code>)</h2>
+<p>Several cards on one <code>plats</code> fan out to the right, 18px apart. Every card's corner stays visible, so the player sees how many there are <i>and</i> that they share a rank, without opening anything. The <code>dolt bordskort</code> stays under the first card, a third of it showing.</p>
+<h3>With the count</h3>
+<div class="grid">
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 1"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div></div></div><figcaption>1 card</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 2"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open " style="--i: 1" aria-label="7 ♣"><span class="card-corner">7<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><span class="plats-count">×2</span></div></div><figcaption>2 cards</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 3"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open " style="--i: 1" aria-label="7 ♣"><span class="card-corner">7<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-small card-red plats-open " style="--i: 2" aria-label="7 ♦"><span class="card-corner">7<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><span class="plats-count">×3</span></div></div><figcaption>3 cards</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 4"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open " style="--i: 1" aria-label="7 ♣"><span class="card-corner">7<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-small card-red plats-open " style="--i: 2" aria-label="7 ♦"><span class="card-corner">7<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><div class="card card-small plats-open " style="--i: 3" aria-label="7 ♠"><span class="card-corner">7<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><span class="plats-count">×4</span></div></div><figcaption>4 cards</figcaption></figure>
+</div>
+<h3>Without the count</h3>
+<div class="grid">
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 2"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small plats-open " style="--i: 0" aria-label="K ♠"><span class="card-corner">K<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-small card-red plats-open " style="--i: 1" aria-label="K ♦"><span class="card-corner">K<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div></div></div><figcaption>2 cards</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 3"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small plats-open " style="--i: 0" aria-label="K ♠"><span class="card-corner">K<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-small card-red plats-open " style="--i: 1" aria-label="K ♦"><span class="card-corner">K<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><div class="card card-small plats-open " style="--i: 2" aria-label="K ♣"><span class="card-corner">K<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div></div></div><figcaption>3 cards</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 4"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="10 ♥"><span class="card-corner">10<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open " style="--i: 1" aria-label="10 ♣"><span class="card-corner">10<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-small card-red plats-open " style="--i: 2" aria-label="10 ♦"><span class="card-corner">10<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><div class="card card-small plats-open " style="--i: 3" aria-label="10 ♠"><span class="card-corner">10<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div></div></div><figcaption>4 tens<span class="note">widest corner</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 4"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="10 ♥"><span class="card-corner">10<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open " style="--i: 1" aria-label="10 ♣"><span class="card-corner">10<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-small card-red plats-open " style="--i: 2" aria-label="10 ♦"><span class="card-corner">10<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><div class="card card-small plats-open " style="--i: 3" aria-label="10 ♠"><span class="card-corner">10<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><span class="plats-count">×4</span></div></div><figcaption>4 tens, count</figcaption></figure>
+</div>
+<h3>States</h3>
+<div class="grid">
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 3"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open " style="--i: 1" aria-label="7 ♣"><span class="card-corner">7<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-small card-red plats-open card-selected" style="--i: 2" aria-label="7 ♦"><span class="card-corner">7<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><span class="plats-count">×3</span></div></div><figcaption>Selected: one<span class="note">the top card lifts</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 3"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open card-selected" style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open card-selected" style="--i: 1" aria-label="7 ♣"><span class="card-corner">7<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-small card-red plats-open card-selected" style="--i: 2" aria-label="7 ♦"><span class="card-corner">7<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><span class="plats-count">×3</span></div></div><figcaption>Selected: all</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small replay" style="--n: 2"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open card-just-laid" style="--i: 1" aria-label="7 ♣"><span class="card-corner">7<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><span class="plats-count">×2</span></div></div><figcaption>Just laid by a bot<span class="note">glows, marker, no lift</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 3"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open  card-dimmed" style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open  card-dimmed" style="--i: 1" aria-label="7 ♣"><span class="card-corner">7<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-small card-red plats-open  card-dimmed" style="--i: 2" aria-label="7 ♦"><span class="card-corner">7<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><span class="plats-count">×3</span></div></div><figcaption>Disabled<span class="note">darkened, not see-through</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 3"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open  card-dimmed-today" style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open  card-dimmed-today" style="--i: 1" aria-label="7 ♣"><span class="card-corner">7<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-small card-red plats-open  card-dimmed-today" style="--i: 2" aria-label="7 ♦"><span class="card-corner">7<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><span class="plats-count">×3</span></div></div><figcaption>Disabled, as today<span class="note">opacity: cards show through</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 1"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div></div></div><figcaption>Only the dolt left<span class="note">same box, nothing jumps</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small " style="--n: 1"><div class="card card-small card-back plats-dolt card-selected" aria-hidden="true"></div></div></div><figcaption>Dolt, selected</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-small plats-empty " style="--n: 1"></div></div><figcaption>Empty<span class="note">the place stays</span></figcaption></figure>
+</div>
+</section>
+<section>
+<h2>3. A bot's <code>platser</code> (<code>tiny</code>)</h2>
+<p>Too narrow to fan sideways: three bots share a phone's width, leaving about 95px for three <code>platser</code>. So the stack is a small pile seen from the front: each card beneath the top one shows its top edge, 3px apart. The top card's rank and suit stay exactly as large as today (the same <code>tiny</code> corner). The count pip says how many.</p>
+<div class="grid grid-4">
+<figure class="cell"><div class="stage"><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div></div></div><figcaption>1 card</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny " style="--n: 2"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open " style="--i: 1" aria-label="9 ♥"><span class="card-corner">9<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><span class="plats-count">×2</span></div></div><figcaption>2 cards</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny " style="--n: 3"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open " style="--i: 1" aria-label="9 ♥"><span class="card-corner">9<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-tiny plats-open " style="--i: 2" aria-label="9 ♣"><span class="card-corner">9<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><span class="plats-count">×3</span></div></div><figcaption>3 cards</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny " style="--n: 4"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open " style="--i: 1" aria-label="9 ♥"><span class="card-corner">9<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-tiny plats-open " style="--i: 2" aria-label="9 ♣"><span class="card-corner">9<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-tiny card-red plats-open " style="--i: 3" aria-label="9 ♦"><span class="card-corner">9<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><span class="plats-count">×4</span></div></div><figcaption>4 cards</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny " style="--n: 3"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open " style="--i: 1" aria-label="9 ♥"><span class="card-corner">9<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-tiny plats-open " style="--i: 2" aria-label="9 ♣"><span class="card-corner">9<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div></div></div><figcaption>3, no count<span class="note">edges only</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny " style="--n: 4"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="10 ♠"><span class="card-corner">10<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open " style="--i: 1" aria-label="10 ♥"><span class="card-corner">10<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-tiny plats-open " style="--i: 2" aria-label="10 ♣"><span class="card-corner">10<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-tiny card-red plats-open " style="--i: 3" aria-label="10 ♦"><span class="card-corner">10<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><span class="plats-count">×4</span></div></div><figcaption>4 tens</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny replay" style="--n: 2"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open card-just-laid" style="--i: 1" aria-label="9 ♥"><span class="card-corner">9<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><span class="plats-count">×2</span></div></div><figcaption>Just laid on<span class="note">by the human or a bot</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny plats-target" style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div></div></div><figcaption>Target<span class="note">you may lay a 9 here</span></figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny " style="--n: 2"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open  card-dimmed" style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open  card-dimmed" style="--i: 1" aria-label="9 ♥"><span class="card-corner">9<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><span class="plats-count">×2</span></div></div><figcaption>Disabled</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div></div></div><figcaption>Only the dolt left</figcaption></figure>
+<figure class="cell"><div class="stage"><div class="plats plats-tiny plats-empty " style="--n: 1"></div></div><figcaption>Empty</figcaption></figure>
+</div>
+</section>
+<section>
+<h2>4. A bot's row, fixed for B-019</h2>
+<p>Three bots on a 375px phone. <b>Today:</b> the hand is a face-down card with a number, and the <code>dolda</code> stand in a line beside the <code>öppna</code>, so each bot looks like it holds seven hidden cards. <b>Proposed:</b> the name and the hand count share the top line; beneath it the bot's three <code>platser</code> are drawn exactly like the human's, smaller. Nothing in the box looks like a card except the <code>platser</code>.</p>
+<h3>Today</h3>
+<div class="phone"><div class="opponents"><div class="opponent opponent-active"><div class="opponent-name">Bot 1</div><div class="opponent-cards"><div class="opponent-hand"><div class="card card-tiny card-back " aria-hidden="true"></div><span class="count">5</span></div><div class="opponent-table"><div class="card card-tiny " aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red " aria-label="K ♥"><span class="card-corner">K<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-tiny " aria-label="4 ♣"><span class="card-corner">4<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-tiny card-back " aria-hidden="true"></div><div class="card card-tiny card-back " aria-hidden="true"></div><div class="card card-tiny card-back " aria-hidden="true"></div></div></div></div><div class="opponent"><div class="opponent-name">Bot 2</div><div class="opponent-cards"><div class="opponent-hand"><div class="card card-tiny card-back " aria-hidden="true"></div><span class="count">3</span></div><div class="opponent-table"><div class="card card-tiny card-red " aria-label="A ♦"><span class="card-corner">A<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><div class="card card-tiny " aria-label="6 ♠"><span class="card-corner">6<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny " aria-label="J ♣"><span class="card-corner">J<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-tiny card-back " aria-hidden="true"></div><div class="card card-tiny card-back " aria-hidden="true"></div><div class="card card-tiny card-back " aria-hidden="true"></div></div></div></div><div class="opponent"><div class="opponent-name">Bot 3</div><div class="opponent-cards"><div class="opponent-hand"><div class="card card-tiny card-back " aria-hidden="true"></div><span class="count">12</span></div><div class="opponent-table"><div class="card card-tiny card-red " aria-label="Q ♥"><span class="card-corner">Q<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-tiny card-back " aria-hidden="true"></div><div class="card card-tiny card-back " aria-hidden="true"></div><div class="card card-tiny card-back " aria-hidden="true"></div></div></div></div></div></div>
+<h3>Proposed</h3>
+<div class="phone"><div class="opponents"><div class="opponent opponent-active"><div class="bot-row-head"><div class="opponent-name" style="margin:0">Bot 1</div><span class="hand-count" aria-label="5 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>5</span></div><div class="platser platser-tiny"><div class="plats plats-tiny " style="--n: 2"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open " style="--i: 1" aria-label="9 ♥"><span class="card-corner">9<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><span class="plats-count">×2</span></div><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny card-red plats-open " style="--i: 0" aria-label="K ♥"><span class="card-corner">K<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div></div><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="4 ♣"><span class="card-corner">4<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div></div></div></div><div class="opponent"><div class="bot-row-head"><div class="opponent-name" style="margin:0">Bot 2</div><span class="hand-count" aria-label="3 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>3</span></div><div class="platser platser-tiny"><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny card-red plats-open " style="--i: 0" aria-label="A ♦"><span class="card-corner">A<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div></div><div class="plats plats-tiny replay" style="--n: 3"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="6 ♠"><span class="card-corner">6<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open " style="--i: 1" aria-label="6 ♦"><span class="card-corner">6<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><div class="card card-tiny card-red plats-open card-just-laid" style="--i: 2" aria-label="6 ♥"><span class="card-corner">6<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><span class="plats-count">×3</span></div><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="J ♣"><span class="card-corner">J<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div></div></div></div><div class="opponent"><div class="bot-row-head"><div class="opponent-name" style="margin:0">Bot 3</div><span class="hand-count" aria-label="12 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>12</span></div><div class="platser platser-tiny"><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div></div><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny card-red plats-open " style="--i: 0" aria-label="Q ♥"><span class="card-corner">Q<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div></div><div class="plats plats-tiny plats-empty " style="--n: 1"></div></div></div></div></div>
+<p class="small">Bot 1 is to move (gold box) and has a pair of 9s on one <code>plats</code>. Bot 2 just got a third 6. Bot 3 has played down to one <code>dolt bordskort</code>, one <code>öppet</code> and one empty <code>plats</code>.</p>
+</section>
+<section>
+<h2>5. A bot's hand count</h2>
+<p>A fan of three card outlines and a number, in a dark pill on the name line. It is outlined, not filled; it is splayed, never upright; and it sits apart from the <code>platser</code>. It cannot be read as one more card. It takes the text colour, so it can be dimmed when the hand is empty.</p>
+<div class="grid grid-5">
+<figure class="cell"><div class="stage"><span class="hand-count hand-count-empty" aria-label="0 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>0</span></div><figcaption>0</figcaption></figure>
+<figure class="cell"><div class="stage"><span class="hand-count" aria-label="1 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>1</span></div><figcaption>1</figcaption></figure>
+<figure class="cell"><div class="stage"><span class="hand-count" aria-label="3 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>3</span></div><figcaption>3</figcaption></figure>
+<figure class="cell"><div class="stage"><span class="hand-count" aria-label="12 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>12</span></div><figcaption>12</figcaption></figure>
+<figure class="cell"><div class="stage"><span class="hand-count" aria-label="23 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>23</span></div><figcaption>23</figcaption></figure>
+</div>
+<div class="icon-large"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg><span class="small">The icon at 4×, to judge the drawing.</span></div>
+</section>
+<section>
+<h2>6. In context</h2>
+<p>The end of <code>förberedelserundan</code>: Bot 2 has just laid a 7 on the human's 7, and the human has put two more kings on their K. Ownership is told by place and size: the bots' <code>platser</code> are small and inside each bot's named box at the top; the human's are larger, unboxed, just above their hand.</p>
+<div class="phone phone-table">
+<div class="opponents"><div class="opponent opponent-active"><div class="bot-row-head"><div class="opponent-name" style="margin:0">Bot 1</div><span class="hand-count" aria-label="5 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>5</span></div><div class="platser platser-tiny"><div class="plats plats-tiny " style="--n: 2"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="9 ♠"><span class="card-corner">9<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open " style="--i: 1" aria-label="9 ♥"><span class="card-corner">9<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><span class="plats-count">×2</span></div><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny card-red plats-open " style="--i: 0" aria-label="K ♥"><span class="card-corner">K<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div></div><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="4 ♣"><span class="card-corner">4<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div></div></div></div><div class="opponent"><div class="bot-row-head"><div class="opponent-name" style="margin:0">Bot 2</div><span class="hand-count" aria-label="3 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>3</span></div><div class="platser platser-tiny"><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny card-red plats-open " style="--i: 0" aria-label="A ♦"><span class="card-corner">A<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div></div><div class="plats plats-tiny replay" style="--n: 3"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="6 ♠"><span class="card-corner">6<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-tiny card-red plats-open " style="--i: 1" aria-label="6 ♦"><span class="card-corner">6<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><div class="card card-tiny card-red plats-open card-just-laid" style="--i: 2" aria-label="6 ♥"><span class="card-corner">6<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><span class="plats-count">×3</span></div><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny plats-open " style="--i: 0" aria-label="J ♣"><span class="card-corner">J<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div></div></div></div><div class="opponent"><div class="bot-row-head"><div class="opponent-name" style="margin:0">Bot 3</div><span class="hand-count" aria-label="12 cards in hand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>12</span></div><div class="platser platser-tiny"><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div></div><div class="plats plats-tiny " style="--n: 1"><div class="card card-tiny card-back plats-dolt " aria-hidden="true"></div><div class="card card-tiny card-red plats-open " style="--i: 0" aria-label="Q ♥"><span class="card-corner">Q<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div></div><div class="plats plats-tiny plats-empty " style="--n: 1"></div></div></div></div>
+<div class="spacer"></div>
+<div class="platser"><div class="plats plats-small replay" style="--n: 2"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="7 ♥"><span class="card-corner">7<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-small plats-open card-just-laid" style="--i: 1" aria-label="7 ♣"><span class="card-corner">7<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><span class="plats-count">×2</span></div><div class="plats plats-small " style="--n: 3"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small plats-open " style="--i: 0" aria-label="K ♠"><span class="card-corner">K<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-small card-red plats-open " style="--i: 1" aria-label="K ♦"><span class="card-corner">K<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><div class="card card-small plats-open " style="--i: 2" aria-label="K ♣"><span class="card-corner">K<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><span class="plats-count">×3</span></div><div class="plats plats-small " style="--n: 1"><div class="card card-small card-back plats-dolt " aria-hidden="true"></div><div class="card card-small card-red plats-open " style="--i: 0" aria-label="2 ♥"><span class="card-corner">2<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div></div></div>
+<div class="hand-row"><div class="card card-medium " aria-label="3 ♣"><span class="card-corner">3<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div><div class="card card-medium card-red " aria-label="5 ♥"><span class="card-corner">5<span class="card-suit">♥</span></span><span class="card-centre">♥</span></div><div class="card card-medium " aria-label="7 ♠"><span class="card-corner">7<span class="card-suit">♠</span></span><span class="card-centre">♠</span></div><div class="card card-medium card-red " aria-label="J ♦"><span class="card-corner">J<span class="card-suit">♦</span></span><span class="card-centre">♦</span></div><div class="card card-medium " aria-label="A ♣"><span class="card-corner">A<span class="card-suit">♣</span></span><span class="card-centre">♣</span></div></div>
+</div>
+</section>
+<section>
+<h2>7. Motion</h2>
+<p>A card laid by someone else drops in from 18px above (280ms) and its glow pulses twice; then it stays lit until the player has seen it. Selection lifts in 120ms. With <i>reduce motion</i> switched on in the phone's settings there is no drop and no pulse: the card is simply there, glowing, with its marker.</p>
+<p><button type="button" id="replay">Play the drops again</button></p>
+</section>
+<section>
+<h2>8. For the product owner to choose</h2>
+<ol class="choices">
+<li><b>The count pip (×2, ×3, ×4).</b> Recommended <i>on</i> for the bots' <code>platser</code>, where the 3px edges are hard to count, and <i>on</i> for the human's too, for one language at both sizes. The human's fan already shows every card, so the pip there could go.</li>
+<li><b>The peek.</b> A third (21px of 64) as S-006 says. It makes the human's row 9px taller than today.</li>
+<li><b>The "just laid" marker.</b> A glow plus a small gold arrow. When it goes out (the next tap, Klar, or after a few seconds) is the <code>ux</code> role's call.</li>
+</ol>
+</section>
+</main>
+<script>
+document.getElementById('replay').addEventListener('click', () => {
+  document.querySelectorAll('.card-just-laid').forEach((el) => {
+    el.classList.remove('card-just-laid');
+    void el.offsetWidth; // restart the animation
+    el.classList.add('card-just-laid');
+  });
+});
+</script>
+</body>
+</html>
