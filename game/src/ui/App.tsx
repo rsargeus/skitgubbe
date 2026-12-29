@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BotLevel } from '../bots/bot';
-import { createGame, gameIsOver } from '../engine/state';
+import { gameIsOver } from '../engine/state';
 import { Language, translator } from '../i18n/strings';
 import { DEFAULT_SETTINGS, clearGame, loadGame, loadSettings, saveSettings } from '../storage';
 import { EndScreen } from './EndScreen';
+import { ForberedelseTable } from './ForberedelseTable';
 import { GameTable } from './GameTable';
 import { StartScreen } from './StartScreen';
+import { newGame } from './newGame';
 import { useGame } from './useGame';
 
 type Screen = 'start' | 'playing';
@@ -31,14 +33,14 @@ export function App() {
   const game = useGame(
     settings.level,
     settings.skipAnimations,
-    saved?.state ?? createGame({ playerNames: names, seed }),
+    saved?.state ?? newGame(names, seed),
   );
 
   const startNew = useCallback(() => {
     const nextSeed = Date.now();
     setSeed(nextSeed);
     clearGame();
-    game.reset(createGame({ playerNames: names, seed: nextSeed }));
+    game.reset(newGame(names, nextSeed));
     setScreen('playing');
   }, [game, names]);
 
@@ -65,6 +67,21 @@ export function App() {
     );
   }
 
+  const onToggleSkip = () => setSettings((s) => ({ ...s, skipAnimations: !s.skipAnimations }));
+
+  // Förberedelserundan, and its end card, come before the table of play (S-016.6).
+  if (game.prep) {
+    return (
+      <ForberedelseTable
+        prep={game.prep}
+        t={t}
+        language={settings.language}
+        skipAnimations={settings.skipAnimations}
+        onToggleSkip={onToggleSkip}
+      />
+    );
+  }
+
   if (gameIsOver(game.state)) {
     return <EndScreen state={game.state} t={t} onAgain={startNew} onSettings={() => setScreen('start')} />;
   }
@@ -74,7 +91,7 @@ export function App() {
       game={game}
       t={t}
       skipAnimations={settings.skipAnimations}
-      onToggleSkip={() => setSettings((s) => ({ ...s, skipAnimations: !s.skipAnimations }))}
+      onToggleSkip={onToggleSkip}
     />
   );
 }
