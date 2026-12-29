@@ -113,6 +113,7 @@ The rules engine and the table: from the deal to a crowned `skitgubbe`. The engi
   - **Decided 2026-12-27 (Q-15, F-1), the procedure:** the human player moves freely, with no limit, and presses Klar. Then every bot makes its moves, and whatever changed on the human's `platser` is shown clearly. If a bot touched the human's cards, the human may answer once and press Klar again; otherwise play starts. Bots have a cap **per game** on how many cards they lay on the human, so `förberedelserundan` always ends. No rounds for the human to learn. This suits one human at the table; online play would need it redesigned.
   - **Decided 2026-12-29 (Q-26), replacing "answer once" above: Klar holds only until someone touches your cards.** Every player, human or bot, makes their moves and presses Klar. If anyone lays a card on a player who has pressed Klar, that player's Klar is lifted and they may act again with every move allowed, laying on others included. `förberedelserundan` ends when everyone has pressed Klar and nobody has laid on anyone since.
   - **Decided 2026-12-29 (Q-28):** when `förberedelserundan` ends, every player holding fewer than 3 cards draws from `dragstapeln` up to 3, in seat order from seat 0, as far as it lasts, before the starter is decided. It follows "håll alltid minst 3 på handen".
+  - **Decided 2026-12-29 (Q-29), changing part of Q-17:** after laying a hand card on your own `plats`, you draw up to 3 from `dragstapeln`, as after a lay on an opponent. The product owner expected this when trying the prototype.
   - Implementation guarantee (techlead, not a product-owner decision): `förberedelserundan` must always end. The product owner's cap on bots laying on the human (Q-15) bounds part of it; in addition, bots get a per-game cap of 3 cards each on laying on other bots (`MAX_LAYS_ON_BOTS`, S-016.5, measured against the design note's simulation); the engine stops allowing lays on others once 4 × the number of players lays have been made in the round (`LAYS_PER_PLAYER`, S-016.4); and the engine presses Klar for a bot on its 20th action in one turn (`BOT_ACTIONS_PER_TURN`, S-016.4), so a bot that only swaps back and forth cannot keep the round going. The human has no action limit (Q-15). The round then still ends by the product owner's rule, when everyone has pressed Klar. Normal play should never reach the engine's limit; if it would change how the game feels, the product owner decides.
   - **Decided 2026-12-27 (Q-16, F-2):** every `plats` keeps at least one card. Only extra cards may be taken up from a `plats`.
   - **Decided 2026-12-27 (Q-17, F-3):** with their own cards a player may swap a hand card with the single card on a `plats`, take extras up, and lay a same-rank hand card on their own `plats` without drawing. A different rank on a `plats` is not allowed, nor swapping away a `plats` that holds several cards.
@@ -221,6 +222,8 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016.5 | How the bots play `förberedelserundan`, per level, test first | `done` — backend; branch `backend/S-016.5-bot-forberedelse` |
 | S-016.6 | The UI, from the approved prototype and art | `proposed` — frontend |
 | S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
+| S-016.8 | Q-29 in the rules text, `functions/ask.js` and `index.html`, Swedish and English | `in progress` — techlead; the product owner approves the wording |
+| S-016.9 | Q-29 in the engine: a lay on your own `plats` draws up to 3 | `in progress` — backend |
 | B-005.1 | A regression test that reproduces the livelock, then the fix in the bots | `done` — backend |
 | B-006.1 | A test for finishing on `fyra lika` with the last `dolt bordskort`, then the fix in the engine | `done` — backend |
 | S-024.1 | Tests for the display order, then a pure `sortHandForDisplay` used where the hand is drawn | `done` — frontend |
@@ -409,6 +412,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 26. ~~**Q-26** G-1: when the human answers after the bots' moves, may they lay cards on the bots, or only handle their own cards?~~ Answered 2026-12-29 with a different rule, which replaces "answer once" in Q-15: Klar holds only until someone touches your cards. Moved into S-016.
 27. **Q-27** B-016: what does a player do whose only cards are forbidden finishers when `högen` is empty and nobody else can play?
 28. ~~**Q-28** Does every player refill to 3 when `förberedelserundan` ends?~~ Answered 2026-12-29: yes. Moved into S-016.
+29. ~~**Q-29** Does a lay on your own `plats` draw up to 3 at once, or only at the end of the round?~~ Answered 2026-12-29: at once. Moved into S-016.
 
 ## Later
 
