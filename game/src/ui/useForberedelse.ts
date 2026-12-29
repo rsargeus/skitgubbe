@@ -12,7 +12,7 @@ import { FörberedelseEvent, FörberedelseMove } from '../engine/forberedelse';
 import { GameState, PlayerId } from '../engine/state';
 import { PlayerView, toPlayerView } from '../engine/view';
 import { prepViewFor } from './forberedelseEngine';
-import { BotRunner, PREP_TIMING, startBotRunner } from './forberedelsePace';
+import { BotRunner, BotRunnerHost, PREP_TIMING, startBotRunner } from './forberedelsePace';
 import {
   LayOnOpponent,
   PrepSelection,
@@ -103,6 +103,25 @@ const SHAKE = 450;
 function arrived(before: Card[], after: Card[]): string[] {
   const had = new Set(before.map(cardId));
   return after.filter((c) => !had.has(cardId(c))).map(cardId);
+}
+
+/**
+ * B-020.1: the body of the round's bot effect. Starts the runner when the bots
+ * may act, and returns it so the effect can stop it; null when they may not.
+ *
+ * STUB (tests first): this is master's logic moved out of the hook unchanged,
+ * so it still ignores `active`. useForberedelse does not call it yet.
+ */
+export function startPrepBots(
+  active: boolean,
+  state: GameState,
+  host: BotRunnerHost,
+  options: { rand: () => number; fast: boolean },
+): BotRunner | null {
+  void active; // The stub ignores it, as master does.
+  if (state.phase !== 'förberedelserundan') return null;
+  const bots = state.players.filter((p) => p.isBot).map((p) => p.id);
+  return startBotRunner(host, bots, options);
 }
 
 export function useForberedelse({ state, stateRef, gameKey, applyMoves, level, skip, human }: ForberedelseOptions) {

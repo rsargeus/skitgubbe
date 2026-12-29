@@ -51,6 +51,33 @@ function revealFrom(events: GameEvent[]): Reveal | null {
   return null;
 }
 
+/** What the bot timer of the table of play looks at (B-020.1). */
+export type BotTurnInput = {
+  /** The game table is showing (B-020). On the start screen no bot moves. */
+  active: boolean;
+  state: GameState;
+  lastEvents: GameEvent[];
+  skip: boolean;
+  /** The end card of förberedelserundan is showing; play waits for it. */
+  prepEndShowing: boolean;
+};
+
+/**
+ * B-020.1: the body of useGame's bot timer. Schedules `move` for the bot in
+ * turn, if a bot may move now, and returns what cancels it.
+ *
+ * STUB (tests first): this is master's logic moved out of the hook unchanged,
+ * so it still ignores `active`. useGame does not call it yet.
+ */
+export function scheduleBotTurn(input: BotTurnInput, move: () => void): () => void {
+  const { state, lastEvents, skip, prepEndShowing } = input;
+  if (gameIsOver(state) || state.phase !== 'play' || prepEndShowing) return () => {};
+  if (!playerById(state, state.turn).isBot) return () => {};
+  const wait = Math.max(delayFor(lastEvents, skip), skip ? 0 : 250);
+  const id = setTimeout(move, wait);
+  return () => clearTimeout(id);
+}
+
 export type GameController = ReturnType<typeof useGame>;
 
 export function useGame(level: BotLevel, skipAnimations: boolean, initial?: GameState) {
