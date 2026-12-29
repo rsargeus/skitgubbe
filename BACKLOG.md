@@ -224,7 +224,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016.3 | How several cards on one `plats` look | `done` — game-artist; chosen by the techlead, delegated by the product owner (Q-32) |
 | S-016.4 | `Förberedelserundan` in the engine, test first | `done` — backend; branch `backend/S-016.4-forberedelse`; the round stays off in the game until S-016.6 |
 | S-016.5 | How the bots play `förberedelserundan`, per level, test first | `done` — backend; branch `backend/S-016.5-bot-forberedelse` |
-| S-016.6 | The UI, from the approved prototype and art | `proposed` — frontend |
+| S-016.6 | The UI, from the approved prototype and art | `done` — frontend; branch `frontend/S-016.6-forberedelse`; tried and approved by the product owner on the branch preview, 2026-12-29 |
 | S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
 | S-016.8 | Q-29 in the rules text, `functions/ask.js` and `index.html`, Swedish and English | `done` — techlead; wording approved by the product owner on the branch preview, 2026-12-29 |
 | S-016.9 | Q-29 in the engine: a lay on your own `plats` draws up to 3 | `done` — backend; branch `backend/S-016.9-own-lay-draws` |
@@ -300,6 +300,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - **S-016.3**, branch `game-artist/S-016.3-platser`. Art as code in `game/src/ui/art/` (CSS, one self-made SVG, `LICENSES.md`) and a preview page. Not yet wired into the UI; that is S-016.6. `guard`: PASS. Chosen by the techlead under Q-32. Verdict: merge.
 
 - **S-016.10**, branch `backend/S-016.10-simultaneous`. Q-30 in the engine: any player who is not Klar may act at any time; `applyFörberedelseMove(state, player, move)` names the actor; Klar passes no turn and the round ends on whichever Klar makes everyone Klar; the per-bot action cap counts since that bot's own Klar (`actionsSinceKlar`); `isMyTurn` means "not Klar" during the round; `restoreGame` migrates turn-based saves. Tests first (`90e08ac`), with every changed test listed in the commit, including the simulations now picking a seeded actor among those not Klar, and a one-line change to `storage.test.ts` approved explicitly; approved after confirming 24 failed for the right reasons. Implementation (`b2ca966`) changes no test. Interleaving made no bot reach the action cap or the lay cap. Suite 270; build passes. Verdict: merge.
+
+- **S-016.6**, branch `frontend/S-016.6-forberedelse`. `förberedelserundan` in the game, from the approved prototype and the S-016.3 art: `ForberedelseTable`, `PlatsView`, `OpponentPanel`, `HandCount`, the `useForberedelse` controller with one bot timer and the prototype's pacing and clash rules, every text in Swedish and English, new games starting in the round, and B-019 fixed in play too. Bots decide only from their own `PlayerView`. Tests first (`f3d0975`, 194 tests), approved after confirming 188 failed for the right reasons. Listed test changes since: the fixtures' `actionsSinceKlar` (`dca2307`), and in `5e6b41c` the eight calls to S-016.10's new signature, the pacing expectation where the 1.2 s gap meets the 3.5 s start (with the clock advance that reaches it), and a 30 s timeout. Suite 464; build passes. `guard`: PASS. The product owner played it on the branch preview and wrote "Det var bra!" on 2026-12-29. Verdict: merge.
 
 **Statistics:** —
 
@@ -452,7 +454,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 | ID | Bug | Found | Status |
 |---|---|---|---|
-| B-019 | Opponents' `dolda bordskort` are drawn beside their `öppna bordskort`, not beneath them, and an opponent's hand is drawn as one face-down card with a count. Together it looks as if the bots hold many hidden cards. Belongs with S-016.6, where opponents' `platser` must show several cards anyway | The product owner, playing on a phone | `todo` — fixed by S-016.6, per Q-32 |
+| B-019 | Opponents' `dolda bordskort` are drawn beside their `öppna bordskort`, not beneath them, and an opponent's hand is drawn as one face-down card with a count. Together it looks as if the bots hold many hidden cards. Belongs with S-016.6, where opponents' `platser` must show several cards anyway | The product owner, playing on a phone | `done` — fixed by S-016.6 |
 | B-018 | Comments in `moves.ts` and `bot.ts` and one bot test name say "the pile" where the domain term is `högen` (hard rule 9) | `guard`, sprint 6 | `open` |
 | B-017 | A player whose only cards of a rank are forbidden finishers may not lay even one of them: with `2 2` and nothing else, laying one 2 would not finish the player, but `legalPlays` and `legalMovesForView` drop the whole rank | B-005.1 | `open` |
 | B-016 | Dead end: two players left, one holding only an A, the other only a 10, `högen` empty, no bordskort. Neither may finish, so both stand over forever. Reached by turning the last `dolt bordskort`, so a human can hit it too. Needs a rule from the product owner (Q-27) | B-005.1 | `open` |
