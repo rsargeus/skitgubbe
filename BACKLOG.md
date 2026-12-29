@@ -111,6 +111,8 @@ The rules engine and the table: from the deal to a crowned `skitgubbe`. The engi
   - **Decided 2026-09-27 (Q-11):** the same-rank rule is added to the rules text in `functions/ask.js` and on the rules page, in Swedish and English, before the engine implements it (S-016.1).
   - Design note: `docs/design/S-016.0-forberedelserundan.md`. Where it differs from the decisions below, the decisions win.
   - **Decided 2026-12-27 (Q-15, F-1), the procedure:** the human player moves freely, with no limit, and presses Klar. Then every bot makes its moves, and whatever changed on the human's `platser` is shown clearly. If a bot touched the human's cards, the human may answer once and press Klar again; otherwise play starts. Bots have a cap **per game** on how many cards they lay on the human, so `förberedelserundan` always ends. No rounds for the human to learn. This suits one human at the table; online play would need it redesigned.
+  - **Decided 2026-12-29 (Q-26), replacing "answer once" above: Klar holds only until someone touches your cards.** Every player, human or bot, makes their moves and presses Klar. If anyone lays a card on a player who has pressed Klar, that player's Klar is lifted and they may act again with every move allowed, laying on others included. `förberedelserundan` ends when everyone has pressed Klar and nobody has laid on anyone since.
+  - Implementation guarantee (techlead, not a product-owner decision): `förberedelserundan` must always end. The product owner's cap on bots laying on the human (Q-15) bounds part of it; in addition, bots get a per-game cap on laying on each other (S-016.5), and the engine stops allowing lays on others after a fixed number in one round (S-016.4). The round then still ends by the product owner's rule, when everyone has pressed Klar. Normal play should never reach the engine's limit; if it would change how the game feels, the product owner decides.
   - **Decided 2026-12-27 (Q-16, F-2):** every `plats` keeps at least one card. Only extra cards may be taken up from a `plats`.
   - **Decided 2026-12-27 (Q-17, F-3):** with their own cards a player may swap a hand card with the single card on a `plats`, take extras up, and lay a same-rank hand card on their own `plats` without drawing. A different rank on a `plats` is not allowed, nor swapping away a `plats` that holds several cards.
   - **Decided 2026-12-28 (Q-18, F-4):** a `plats` with several cards plays like any `öppna bordskort` of that rank, one or all of its cards at once; the `dolt bordskort` beneath shows face down once all of them are played.
@@ -258,6 +260,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 - **S-016.1**, branch `techlead/S-016.1-rules-text`. The rules text in `functions/ask.js`, `index.html` (Swedish and English) and `CONTEXT.md` (`plats` defined; `chansa` corrected). Checked: each sentence against Q-8, Q-9, Q-14, Q-16 to Q-21; the Swedish and English page texts against each other and against `ask.js`; that the page's inline script still parses. `guard`: three passes. It blocked on missing product-owner approval of the wording, on `place` in CONTEXT.md, on the dropped "en gång per tur", on disagreements between the page and `ask.js`, and finally on the missing single-card condition for swapping (Q-17). All fixed. The product owner approved the wording, Swedish and English, after viewing the branch preview, on 2026-12-29. Not in the text by design: Q-15, Q-22 and Q-23, which are app procedure. Verdict: merge.
 
+- **S-016 (Q-26)**, branch `techlead/S-016-q26-klar`. Backlog only: the product owner's Klar rule, and the techlead's termination guarantee kept apart from it. `guard`: BLOCK on the guarantee reading as a product-owner decision, fixed; then PASS. Verdict: merge.
+
 **Statistics:** —
 
 **Review:** —
@@ -386,7 +390,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 14. ~~**Q-14** After a successful `chansa`, does the player play again or does the turn pass?~~ Answered 2026-12-24: the turn passes, as the game does today; the rules text must say so clearly (S-016.1). S-008's criterion is corrected.
 15. ~~**Q-15** to **Q-24**: the procedure of `förberedelserundan`, what a player may do with their `platser`, drawing, who starts, `sedda kort`, undo, and how the bots play `förberedelserundan`.~~ Answered 2026-12-27 and 2026-12-28. Moved into S-016.
 25. ~~**Q-25** Must a saved game be exportable as JSON (S-014)?~~ Answered 2026-12-24: yes, but later: S-023.
-26. **Q-26** G-1: when the human answers after the bots' moves in `förberedelserundan`, may they lay cards on the bots, or only handle their own cards? `game-designer` recommends own cards only, because a lay in the answer can never be answered.
+26. ~~**Q-26** G-1: when the human answers after the bots' moves, may they lay cards on the bots, or only handle their own cards?~~ Answered 2026-12-29 with a different rule, which replaces "answer once" in Q-15: Klar holds only until someone touches your cards. Moved into S-016.
 27. **Q-27** B-016: what does a player do whose only cards are forbidden finishers when `högen` is empty and nobody else can play?
 
 ## Later
