@@ -31,7 +31,7 @@ The three face-down cards beneath a player's `öppna bordskort`, turned over one
 _Avoid_: face-down cards, hidden cards, blind cards
 
 **Plats**:
-One of the three positions in front of a player: an `öppet bordskort` lying over a `dolt bordskort`. After `förberedelserundan` a `plats` may hold several `öppna bordskort`, always of the same rank, played like any `öppna bordskort`. A `plats` always keeps at least one card during `förberedelserundan`.
+One of the three positions in front of a player: an `öppet bordskort` lying over a `dolt bordskort`. After `förberedelserundan` a `plats` may hold several `öppna bordskort`, always of the same rank, played like any `öppna bordskort`. During `förberedelserundan` a `plats` may be emptied, but every `plats` holds at least one card when its owner presses Klar.
 _Avoid_: place, spot, slot, stack, pile
 
 **Fyra lika**:
@@ -47,5 +47,5 @@ Every card that has been turned face up in front of everyone: cards laid on `hö
 _Avoid_: seen cards, discard history, card count
 
 **Förberedelserundan**:
-The phase before play starts, where players move cards freely between their hand and their own `öppna bordskort`, and may place a hand card onto an opponent's `öppet bordskort` of the same rank. Every `plats` keeps at least one card; several cards on one `plats` are all the same rank and are played like any `öppna bordskort`.
+The phase before play starts, where players move cards freely between their hand and their own `öppna bordskort`, and may place a hand card onto an opponent's `öppet bordskort` of the same rank. A `plats` may be emptied during the round but must hold a card when its owner is done; several cards on one `plats` are all the same rank and are played like any `öppna bordskort`.
 _Avoid_: setup phase, prep round
