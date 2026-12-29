@@ -3,6 +3,7 @@ import { gameIsOver, playerById } from '../engine/state';
 import { Translate } from '../i18n/strings';
 import { CardView } from './CardView';
 import { CARD_WIDTH, handLayout } from './handLayout';
+import { sortHandForDisplay } from './handOrder';
 import { useElementWidth } from './useElementWidth';
 import { describeEvents } from './eventText';
 import { GameController, HUMAN } from './useGame';
@@ -28,6 +29,8 @@ export function GameTable({ game, t, skipAnimations, onToggleSkip }: Props) {
 
   // The fan tightens as the hand grows, so a big hand still fits on a phone.
   const hand = handLayout(me.hand.length, handWidth || 336);
+  // Drawn in game order so equal ranks sit together; the engine's hand is left as it is.
+  const shownHand = sortHandForDisplay(me.hand);
 
   const chansaHint = () => {
     if (state.dragstapeln.length === 0) return t('hint.noDragstapel');
@@ -133,7 +136,7 @@ export function GameTable({ game, t, skipAnimations, onToggleSkip }: Props) {
         </div>
 
         <div className={`my-hand ${hand.overflows ? 'my-hand-scroll' : ''}`} ref={handRef}>
-          {me.hand.map((card, index) => (
+          {shownHand.map((card, index) => (
             <CardView
               key={cardId(card)}
               card={card}
