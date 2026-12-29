@@ -80,7 +80,12 @@ export type DealOptions = {
   förberedelserundan?: boolean;
 };
 
-export function createGame({ playerNames, humanIndex = 0, seed = Date.now() }: DealOptions): GameState {
+export function createGame({
+  playerNames,
+  humanIndex = 0,
+  seed = Date.now(),
+  förberedelserundan = false,
+}: DealOptions): GameState {
   if (playerNames.length < 2 || playerNames.length > 6) {
     throw new Error(`Skitgubbe is for 2 to 6 players, got ${playerNames.length}`);
   }
@@ -111,15 +116,20 @@ export function createGame({ playerNames, humanIndex = 0, seed = Date.now() }: D
     for (const player of players) player.hand.push(deck.pop()!);
   }
 
+  const hasHuman = humanIndex >= 0 && humanIndex < players.length;
+
   return {
-    phase: 'play',
-    förberedelse: null,
+    phase: förberedelserundan ? 'förberedelserundan' : 'play',
+    förberedelse: förberedelserundan
+      ? { klar: players.map(() => false), actionsThisTurn: 0, lays: [], takenUp: [] }
+      : null,
     players,
     högen: [],
     dragstapeln: deck,
     removed: [],
     seddaKort: [],
-    turn: startingPlayer(players),
+    // Förberedelserundan starts with the human (Q-15); play with the lowest hand.
+    turn: förberedelserundan ? (hasHuman ? humanIndex : 0) : startingPlayer(players),
     hasChansatThisTurn: false,
     finishOrder: [],
     seed,
@@ -153,8 +163,18 @@ export type Plats = { öppna: Card[]; dolt: Card | null };
 
 /** A player's three platser, built from the flat lists. */
 export function platserOf(player: Player): Plats[] {
-  void player;
-  throw new Error('S-016.4: not implemented');
+  const platser: Plats[] = Array.from({ length: TABLE_SIZE }, () => ({ öppna: [], dolt: null }));
+  player.öppnaBordskort.forEach((card, i) => platser[player.platsOfÖppna[i]].öppna.push(card));
+  player.doldaBordskort.forEach((card, i) => {
+    platser[player.platsOfDolda[i]].dolt = card;
+  });
+  return platser;
+}
+
+/** Write a player's öppna bordskort back from their platser, keeping the flat list in plats order. */
+export function setÖppnaFromPlatser(player: Player, öppna: Card[][]): void {
+  player.öppnaBordskort = öppna.flat();
+  player.platsOfÖppna = öppna.flatMap((cards, plats) => cards.map(() => plats));
 }
 
 export function playerById(state: GameState, id: PlayerId): Player {

@@ -1,5 +1,5 @@
 import { Rank } from './cards';
-import { FörberedelseMove } from './forberedelse';
+import { FörberedelseMove, movesFrom } from './forberedelse';
 import { Move } from './moves';
 import { canPlayOn, groupByRank, isForbiddenFinisher, makesFyraLika } from './rules';
 import { PlayerView } from './view';
@@ -12,6 +12,7 @@ import { PlayerView } from './view';
  * do. See docs/adr/0002.
  */
 export function legalMovesForView(view: PlayerView): Move[] {
+  if (view.phase !== 'play') return [];
   const moves: Move[] = [];
 
   if (view.activeZone === 'dolda') {
@@ -64,6 +65,10 @@ export function playableRanks(view: PlayerView): Rank[] {
  * `förberedelseMoves` gives for that player. Empty outside the round.
  */
 export function förberedelseMovesForView(view: PlayerView): FörberedelseMove[] {
-  void view;
-  throw new Error('S-016.4: not implemented');
+  if (view.phase !== 'förberedelserundan' || !view.förberedelse) return [];
+  const platser = [
+    { id: view.me, öppna: view.platser.map((p) => p.öppna) },
+    ...view.opponents.map((o) => ({ id: o.id, öppna: o.platser.map((p) => p.öppna) })),
+  ];
+  return movesFrom(view.me, view.hand, platser, view.förberedelse.laysLeft);
 }

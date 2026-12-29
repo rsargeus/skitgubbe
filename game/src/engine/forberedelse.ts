@@ -9,8 +9,17 @@
  * A lay on a player who is Klar lifts their Klar. The round ends when every
  * player is Klar, and the player with the lowest hand then starts play.
  */
-import { Card } from './cards';
-import { GameState, PlayerId } from './state';
+import { Card, cardId } from './cards';
+import {
+  GameState,
+  HAND_SIZE,
+  Player,
+  PlayerId,
+  platserOf,
+  playerById,
+  setÖppnaFromPlatser,
+  startingPlayer,
+} from './state';
 
 export type FörberedelseMove =
   /** Swap a hand card with the single card on one of your own platser. */
@@ -59,16 +68,219 @@ export function layCap(state: GameState): number {
   return LAYS_PER_PLAYER * state.players.length;
 }
 
+/**
+ * The moves a player may make, from what they can see: their own hand, every
+ * plats at the table, and how many lays on others are left. Shared by the
+ * state and the PlayerView, so both offer exactly the same moves.
+ */
+export function movesFrom(
+  me: PlayerId,
+  hand: Card[],
+  platser: { id: PlayerId; öppna: Card[][] }[],
+  laysLeft: number,
+): FörberedelseMove[] {
+  const moves: FörberedelseMove[] = [];
+  const own = platser.find((p) => p.id === me)?.öppna ?? [];
+
+  own.forEach((cards, plats) => {
+    if (cards.length !== 1) return;
+    for (const card of hand) moves.push({ type: 'byt', card, plats });
+  });
+
+  own.forEach((cards, plats) => {
+    for (const card of hand) {
+      if (cards.length > 0 && card.rank === cards[0].rank) moves.push({ type: 'lägg-på', card, player: me, plats });
+    }
+  });
+
+  own.forEach((cards, plats) => {
+    // Only extras, and only the one on top (Q-16, and the rules text).
+    if (cards.length > 1) moves.push({ type: 'ta-upp', card: cards[cards.length - 1], plats });
+  });
+
+  if (laysLeft > 0) {
+    for (const other of platser) {
+      if (other.id === me) continue;
+      other.öppna.forEach((cards, plats) => {
+        for (const card of hand) {
+          if (cards.length > 0 && card.rank === cards[0].rank) {
+            moves.push({ type: 'lägg-på', card, player: other.id, plats });
+          }
+        }
+      });
+    }
+  }
+
+  moves.push({ type: 'klar' });
+  return moves;
+}
+
+function inRound(state: GameState): boolean {
+  return state.phase === 'förberedelserundan' && state.förberedelse !== null;
+}
+
+function laysLeft(state: GameState): number {
+  return Math.max(0, layCap(state) - (state.förberedelse?.lays.length ?? 0));
+}
+
 /** Every förberedelserundan move the player could make now. Empty outside the round. */
 export function förberedelseMoves(state: GameState, id: PlayerId): FörberedelseMove[] {
-  void state;
-  void id;
-  throw new Error('S-016.4: not implemented');
+  if (!inRound(state)) return [];
+  const me = playerById(state, id);
+  const platser = state.players.map((p) => ({ id: p.id, öppna: platserOf(p).map((plats) => plats.öppna) }));
+  return movesFrom(me.id, me.hand, platser, laysLeft(state));
+}
+
+const sameCard = (a: Card, b: Card) => a.rank === b.rank && a.suit === b.suit;
+
+function sameMove(a: FörberedelseMove, b: FörberedelseMove): boolean {
+  switch (a.type) {
+    case 'klar':
+      return b.type === 'klar';
+    case 'byt':
+    case 'ta-upp':
+      return b.type === a.type && sameCard(a.card, b.card) && a.plats === b.plats;
+    case 'lägg-på':
+      return b.type === 'lägg-på' && sameCard(a.card, b.card) && a.player === b.player && a.plats === b.plats;
+  }
+}
+
+function clone(state: GameState): GameState {
+  const f = state.förberedelse!;
+  return {
+    ...state,
+    förberedelse: {
+      klar: [...f.klar],
+      actionsThisTurn: f.actionsThisTurn,
+      lays: [...f.lays],
+      takenUp: [...f.takenUp],
+    },
+    players: state.players.map((p) => ({
+      ...p,
+      hand: [...p.hand],
+      öppnaBordskort: [...p.öppnaBordskort],
+      platsOfÖppna: [...p.platsOfÖppna],
+      doldaBordskort: [...p.doldaBordskort],
+      platsOfDolda: [...p.platsOfDolda],
+    })),
+    högen: [...state.högen],
+    dragstapeln: [...state.dragstapeln],
+    removed: [...state.removed],
+    seddaKort: [...state.seddaKort],
+    finishOrder: [...state.finishOrder],
+  };
+}
+
+const öppnaOf = (player: Player): Card[][] => platserOf(player).map((p) => p.öppna);
+
+function removeFromHand(player: Player, card: Card): number {
+  const index = player.hand.findIndex((c) => sameCard(c, card));
+  if (index < 0) throw new Error(`${cardId(card)} is not in the hand`);
+  return index;
+}
+
+/** Draw from the end of dragstapeln until the hand holds 3, never beyond. Returns the count. */
+function drawUpTo3(state: GameState, player: Player): number {
+  let drew = 0;
+  while (player.hand.length < HAND_SIZE && state.dragstapeln.length > 0) {
+    player.hand.push(state.dragstapeln.pop()!);
+    drew++;
+  }
+  return drew;
 }
 
 /** Apply a move by the player whose turn it is. Throws on an illegal move. */
 export function applyFörberedelseMove(state: GameState, move: FörberedelseMove): FörberedelseResult {
-  void state;
-  void move;
-  throw new Error('S-016.4: not implemented');
+  if (!inRound(state)) throw new Error('Not in förberedelserundan');
+  if (!förberedelseMoves(state, state.turn).some((m) => sameMove(m, move))) {
+    throw new Error(`Illegal move in förberedelserundan: ${JSON.stringify(move)}`);
+  }
+
+  const next = clone(state);
+  const round = next.förberedelse!;
+  const player = playerById(next, next.turn);
+  const events: FörberedelseEvent[] = [];
+
+  switch (move.type) {
+    case 'klar':
+      sayKlar(next, player, false, events);
+      return { state: next, events };
+
+    case 'byt': {
+      const index = removeFromHand(player, move.card);
+      const öppna = öppnaOf(player);
+      const took = öppna[move.plats][0];
+      player.hand[index] = took;
+      öppna[move.plats] = [move.card];
+      setÖppnaFromPlatser(player, öppna);
+      next.seddaKort.push(took);
+      round.takenUp.push({ player: player.id, plats: move.plats, card: took });
+      events.push({ type: 'bytte', player: player.id, plats: move.plats, gave: move.card, took });
+      break;
+    }
+
+    case 'ta-upp': {
+      const öppna = öppnaOf(player);
+      const card = öppna[move.plats].pop()!;
+      setÖppnaFromPlatser(player, öppna);
+      player.hand.push(card);
+      next.seddaKort.push(card);
+      round.takenUp.push({ player: player.id, plats: move.plats, card });
+      events.push({ type: 'tog-upp', player: player.id, plats: move.plats, card });
+      break;
+    }
+
+    case 'lägg-på': {
+      player.hand.splice(removeFromHand(player, move.card), 1);
+      const target = playerById(next, move.player);
+      const öppna = öppnaOf(target);
+      öppna[move.plats].push(move.card);
+      setÖppnaFromPlatser(target, öppna);
+
+      if (target.id !== player.id) {
+        round.lays.push({ from: player.id, to: target.id, plats: move.plats, card: move.card });
+        const drew = drawUpTo3(next, player);
+        events.push({ type: 'lade-på', player: player.id, to: target.id, plats: move.plats, card: move.card, drew });
+        if (round.klar[target.id]) {
+          // Q-26: a lay lifts the Klar of the player laid on.
+          round.klar[target.id] = false;
+          events.push({ type: 'klar-hävt', player: target.id, by: player.id });
+        }
+      }
+      break;
+    }
+  }
+
+  round.actionsThisTurn++;
+  if (player.isBot && round.actionsThisTurn >= BOT_ACTIONS_PER_TURN) sayKlar(next, player, true, events);
+
+  return { state: next, events };
+}
+
+/** Klar: pass the turn to the next player in seat order who is not Klar, or end the round. */
+function sayKlar(state: GameState, player: Player, forced: boolean, events: FörberedelseEvent[]): void {
+  const round = state.förberedelse!;
+  round.klar[player.id] = true;
+  round.actionsThisTurn = 0;
+  events.push({ type: 'sa-klar', player: player.id, forced });
+
+  const count = state.players.length;
+  for (let step = 1; step <= count; step++) {
+    const candidate = (player.id + step) % count;
+    if (!round.klar[candidate]) {
+      state.turn = candidate;
+      return;
+    }
+  }
+
+  // Everyone is Klar: refill short hands in seat order (Q-28), then the
+  // lowest hand card starts play (Q-21).
+  for (const p of state.players) {
+    const drew = drawUpTo3(state, p);
+    if (drew > 0) events.push({ type: 'fyllde-på', player: p.id, drew });
+  }
+  state.phase = 'play';
+  state.turn = startingPlayer(state.players);
+  state.hasChansatThisTurn = false;
+  events.push({ type: 'förberedelserundan-slut', starter: state.turn });
 }

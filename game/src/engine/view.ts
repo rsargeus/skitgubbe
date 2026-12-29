@@ -1,5 +1,6 @@
 import { Card } from './cards';
-import { GameState, Lay, Phase, PlayerId, TakenUp, activeZone, playerById } from './state';
+import { layCap } from './forberedelse';
+import { GameState, Lay, Phase, Player, PlayerId, TakenUp, activeZone, platserOf, playerById } from './state';
 
 /**
  * What one player is allowed to know.
@@ -51,17 +52,32 @@ export type PlayerView = {
   isMyTurn: boolean;
 };
 
+/** A player's platser as anyone sees them: the open cards, and only whether a dolt bordskort is there. */
+function platserView(player: Player): PlatsView[] {
+  return platserOf(player).map((plats) => ({ öppna: [...plats.öppna], harDoltBordskort: plats.dolt !== null }));
+}
+
+function förberedelseView(state: GameState): FörberedelseView | null {
+  const round = state.förberedelse;
+  if (!round) return null;
+  return {
+    klar: [...round.klar],
+    lays: round.lays.map((lay) => ({ ...lay, card: { ...lay.card } })),
+    takenUp: round.takenUp.map((t) => ({ ...t, card: { ...t.card } })),
+    laysLeft: Math.max(0, layCap(state) - round.lays.length),
+  };
+}
+
 export function toPlayerView(state: GameState, id: PlayerId): PlayerView {
   const me = playerById(state, id);
 
   return {
-    // S-016.4 stub: the round and the platser are not projected yet.
     phase: state.phase,
-    förberedelse: null,
+    förberedelse: förberedelseView(state),
     me: id,
     hand: [...me.hand],
     öppnaBordskort: [...me.öppnaBordskort],
-    platser: [],
+    platser: platserView(me),
     doldaBordskortCount: me.doldaBordskort.length,
     activeZone: activeZone(me),
     opponents: state.players
@@ -71,7 +87,7 @@ export function toPlayerView(state: GameState, id: PlayerId): PlayerView {
         name: p.name,
         handCount: p.hand.length,
         öppnaBordskort: [...p.öppnaBordskort],
-        platser: [],
+        platser: platserView(p),
         doldaBordskortCount: p.doldaBordskort.length,
         finished: p.finishedAt !== null,
       })),
