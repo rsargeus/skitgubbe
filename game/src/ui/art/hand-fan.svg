@@ -1,0 +1,8 @@
+<!-- S-016.3: a bot's hand, drawn as an icon rather than a card (B-019).
+     Three card outlines splayed from one point. Self-made; draws in
+     currentColor, so it takes the colour of the text beside it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 32 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(-28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" transform="rotate(28 15 23)" fill="#0d1f12"/>
+  <rect x="10" y="2" width="10" height="15" rx="2" fill="#0d1f12"/>
+</svg>

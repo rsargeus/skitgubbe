@@ -1,0 +1,326 @@
+/*
+ * S-016.3: how a plats looks — one to four öppna bordskort of the same rank
+ * over one dolt bordskort — and how a bot's hand count looks (B-019).
+ *
+ * Builds on the card rules in ../../styles.css (.card, .card-small,
+ * .card-tiny, .card-back, .card-selected, .card-dimmed). Nothing here changes
+ * those rules outside a .plats or a .bot-row, so it can be imported next to
+ * styles.css without moving anything else.
+ *
+ * Markup, one plats (n = number of öppna bordskort on it, i = 0 at the
+ * bottom of the stack, n-1 on top):
+ *
+ *   <div class="plats plats-small" style="--n: 3">
+ *     <div class="card card-small card-back plats-dolt"></div>
+ *     <div class="card card-small plats-open" style="--i: 0">…</div>
+ *     <div class="card card-small plats-open" style="--i: 1">…</div>
+ *     <div class="card card-small plats-open" style="--i: 2">…</div>
+ *     <span class="plats-count">×3</span>            (optional, see below)
+ *   </div>
+ *
+ * A plats whose öppna bordskort are all played keeps the same box, with only
+ * its dolt bordskort (--n: 1, no .plats-open). An empty plats is
+ * <div class="plats plats-small plats-empty"></div>.
+ */
+
+/* ── Geometry ───────────────────────────────────────────────────────────── */
+
+.plats {
+  /* Card size, matching .card-small / .card-tiny in styles.css. */
+  --w: 46px;
+  --h: 64px;
+  /* How far each further öppet bordskort moves, right (x) and down (y). */
+  --sx: 18px;
+  --sy: 0px;
+  /* How much of the dolt bordskort shows below the öppna: a third of a card. */
+  --peek: 21px;
+  --n: 1;
+
+  position: relative;
+  isolation: isolate; /* keeps the target outline behind the cards, above the box */
+  flex: none;
+  width: calc(var(--w) + (var(--n) - 1) * var(--sx));
+  height: calc(var(--h) + (var(--n) - 1) * var(--sy) + var(--peek));
+}
+
+/*
+ * The human's size. The öppna fan out to the right, 18px apart, so the rank
+ * and suit in every card's corner stay visible — even a 10 — and the player
+ * can see they are the same rank before choosing how many to play. Four
+ * cards on each of three platser is 3 × 100px + gaps: it fits a 320px phone.
+ */
+.plats-small {
+  --w: 46px;
+  --h: 64px;
+  --sx: 18px;
+  --sy: 0px;
+  --peek: 21px; /* 21 / 64 = 33 % */
+}
+
+/*
+ * The bots' size. Three tiny platser have about 95px between them in a bot's
+ * box when three bots share a phone's width, so the stack cannot fan
+ * sideways. Instead every card beneath the top one shows its top edge, 3px
+ * apart, like a small pile seen from the front, and the count says the rest.
+ */
+.plats-tiny {
+  --w: 26px;
+  --h: 36px;
+  --sx: 0px;
+  --sy: 3px;
+  --peek: 12px; /* 12 / 36 = 33 % */
+}
+
+.plats > .card {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* The dolt bordskort lies at the bottom, a third of it showing below. */
+.plats > .plats-dolt {
+  top: calc((var(--n) - 1) * var(--sy) + var(--peek));
+  z-index: 0;
+}
+
+.plats > .plats-open {
+  left: calc(var(--i, 0) * var(--sx));
+  top: calc(var(--i, 0) * var(--sy));
+  z-index: calc(1 + var(--i, 0));
+}
+
+/* At the human's size a 10 needs the corner a pixel further in to clear 18px. */
+.plats-small > .plats-open .card-corner { left: 3px; }
+
+/*
+ * A pile seen from the front: in a tiny stack the lower cards sit higher, so
+ * their top edges show. The edge needs a line to read as a separate card.
+ */
+.plats-tiny > .plats-open {
+  top: calc(var(--i, 0) * var(--sy));
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* ── The dolt bordskort's back, framed so a third of it reads on the felt ─ */
+
+.plats > .card-back {
+  box-shadow:
+    inset 0 0 0 2px var(--felt-dark),
+    inset 0 0 0 3px rgba(212, 168, 83, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  border-color: rgba(212, 168, 83, 0.6);
+}
+
+.plats-tiny > .card-back {
+  box-shadow:
+    inset 0 0 0 1px var(--felt-dark),
+    inset 0 0 0 2px rgba(212, 168, 83, 0.5),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* ── The count: how many cards lie on the plats (shown from two) ────────── */
+
+.plats-count {
+  position: absolute;
+  z-index: 10;
+  right: -6px;
+  top: calc((var(--n) - 1) * var(--sy) - 7px);
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: var(--felt-dark);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 0 1.5px var(--felt-dark), 0 1px 3px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.plats-tiny .plats-count {
+  right: -7px;
+  top: -6px;
+  min-width: 15px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 7px;
+  font-size: 0.56rem;
+  line-height: 13px;
+}
+
+/* ── States ─────────────────────────────────────────────────────────────── */
+
+/*
+ * Selected: the card lifts 14px with a solid gold ring, as in the hand
+ * (.card-selected in styles.css). In a fan each selected card lifts on its own,
+ * so "one of three" and "all three" look different at a glance.
+ */
+.plats > .card-selected {
+  box-shadow: 0 0 0 2px var(--gold), 0 8px 16px rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * Disabled: opacity would let the stacked cards show through one another, so
+ * a disabled card on a plats is darkened instead. Same meaning as
+ * .card-dimmed, no see-through.
+ */
+.plats > .card-dimmed {
+  opacity: 1;
+  filter: brightness(0.6) saturate(0.6);
+}
+
+/*
+ * Just laid by someone else: a card that landed on this plats since the
+ * player last looked. It does not lift (lifting means "selected"); it glows
+ * and carries a small gold marker pointing down at it. It drops in once and
+ * pulses twice, then stays lit until the player has seen it.
+ */
+.plats > .card-just-laid {
+  box-shadow:
+    0 0 0 1.5px var(--gold-light),
+    0 0 10px 3px rgba(236, 200, 120, 0.65);
+  animation:
+    plats-laid-in 280ms cubic-bezier(0.2, 1.1, 0.4, 1) backwards,
+    plats-laid-glow 900ms ease-in-out 280ms 2;
+}
+
+.plats > .card-just-laid::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -11px;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top: 6px solid var(--gold-light);
+  border-bottom: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+
+.plats-tiny > .card-just-laid {
+  box-shadow:
+    0 0 0 1px var(--gold-light),
+    0 0 6px 2px rgba(236, 200, 120, 0.7);
+}
+
+/* In a tiny pile the marker goes above the edges of the cards beneath. */
+.plats-tiny > .card-just-laid::after {
+  top: calc(-1 * var(--i, 0) * var(--sy) - 8px);
+  border-width: 4px;
+  border-top-width: 5px;
+  border-bottom: 0;
+}
+
+@keyframes plats-laid-in {
+  from { transform: translateY(-18px) scale(1.08); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes plats-laid-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); box-shadow: 0 0 0 2px var(--gold-light), 0 0 16px 6px rgba(236, 200, 120, 0.8); }
+}
+
+/*
+ * A drop target: in förberedelserundan, when the player holds a hand card of
+ * this plats's rank selected, the plats they may lay it on is outlined like
+ * högen is today (.pile-target).
+ */
+.plats-target::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 2px dashed var(--gold);
+  border-radius: 9px;
+  background: var(--gold-dim);
+  z-index: -1;
+}
+
+.plats-tiny.plats-target::before { inset: -4px; border-radius: 6px; border-width: 1.5px; }
+
+/* Empty: every card played, dolt bordskort included. The place stays. */
+.plats-empty::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc((var(--n) - 1) * var(--sy) + var(--peek));
+  width: var(--w);
+  height: var(--h);
+  border: 1.5px dashed rgba(242, 237, 228, 0.18);
+  border-radius: 6px;
+}
+
+.plats-tiny.plats-empty::before { border-radius: 3px; border-width: 1px; }
+
+/* ── A row of three platser ─────────────────────────────────────────────── */
+
+/* Bottoms line up, so the three dolda bordskort sit on one line. */
+.platser {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+
+.platser-tiny { gap: 5px; }
+
+/* ── A bot's row (B-019) ────────────────────────────────────────────────── */
+
+/*
+ * The bot's name and hand count share the top line; its three platser sit
+ * beneath, drawn like the human's. The hand is no longer a card on the
+ * table, so nothing in the bot's box looks like a card except its platser.
+ */
+.bot-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+/*
+ * The hand count: a fan outline and a number, in a dark pill. It is an icon,
+ * not a card — outlined, not filled, three cards splayed — and it sits on
+ * the name line, apart from the platser.
+ */
+.hand-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--gold-light);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hand-count svg {
+  width: 16px;
+  height: 13px;
+  flex: none;
+}
+
+.hand-count-empty { color: rgba(242, 237, 228, 0.4); }
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+
+.plats > .card {
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plats > .card {
+    transition: none;
+  }
+
+  .plats > .card-just-laid {
+    animation: none;
+  }
+}
