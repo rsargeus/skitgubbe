@@ -1,8 +1,8 @@
 name: CI
 
 on:
+  # Every branch: task branches are reviewed before they reach master (B-007).
   push:
-    branches: [master]
   pull_request:
     branches: [master]
 
