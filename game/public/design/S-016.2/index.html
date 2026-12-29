@@ -164,12 +164,13 @@ const STR = {
     title: 'Förberedelserundan',
     playTitle: 'Spelet börjar',
     // One line, in the rules page's words (prep.prepround.p, prep.rule1, prep.rule2).
-    intro: 'Innan spelet börjar får du fritt flytta kort mellan hand och dina platser, och lägga ett handkort på en motståndares plats av samma valör. Tryck Klar när du är nöjd.',
+    intro: 'Innan spelet börjar får du fritt flytta kort mellan hand och dina platser, och lägga ett handkort på en motståndares plats av samma valör. Bottarna gör sina drag samtidigt. Tryck Klar när du är nöjd.',
     rulesShow: 'Vad får jag göra?',
     rulesHide: 'Dölj',
-    // Verbatim from the rules page, section Förberedelserundan: all five rules (prep.rule1 to prep.rule5).
+    // Verbatim from the rules page, section Förberedelserundan: all five rules (prep.rule1 to prep.rule5),
+    // with rule 1 as the product owner approved it for Q-29 on 2026-12-29.
     rules: [
-      'Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort som ligger ensamt på sin plats, eller lägg ett handkort av samma valör ovanpå ett av dina egna. Varje plats ska ha minst ett kort.',
+      'Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort som ligger ensamt på sin plats, eller lägg ett handkort av samma valör ovanpå ett av dina egna – då fyller du på handen till 3 från stapeln. Varje plats ska ha minst ett kort.',
       'Lägg ett handkort på valfri motståndares öppna bordskort av samma valör – de får då 2 kort eller fler på samma plats. Efter varje sådant kort fyller du på handen till 3 från stapeln – har du redan 3 eller fler drar du inget.',
       'Alla får ta upp extra kort (de som ligger ovanpå) från sina platser till handen – men varje plats behåller minst ett kort.',
       'Man kan ha fler än 3 kort på handen om de extra kommer från egna öppna bordskort – men aldrig från dragstapeln.',
@@ -180,10 +181,10 @@ const STR = {
     handCount: 'Hand: {n}',
     klar: 'Klar', klarChip: 'Klar',
     klarAgain: 'Klar igen',
-    botsWorking: 'Bottarna gör sina drag…',
+    botsWorking: 'Väntar på bottarna…',
+    youKlarStatus: 'Du är klar. Väntar på bottarna…',
     youAreKlar: 'Du är klar.',
-    statusStart: 'Ordna dina kort. Ingen brådska – tryck Klar när du är nöjd.',
-    statusAgain: 'Din tur igen. Tryck Klar när du är nöjd.',
+    statusStart: 'Ordna dina kort medan bottarna ordnar sina. Ingen brådska – tryck Klar när du är nöjd.',
     selHand: '{card} vald. Tryck på en plats med guldram.',
     selPlats: '{card} vald. Tryck på ett kort på handen för att byta.',
     chipSwap: 'Byt', chipLay: 'Lägg på',
@@ -196,7 +197,8 @@ const STR = {
     rMultiSel: 'Platsen har {n} kort och kan inte bytas bort. Tryck Ta upp för att ta upp de extra.',
     rPickFirst: 'Välj först ett kort på handen att lägga på {bot}.',
     rOwnOnly: 'Du byter bara med dina egna platser.',
-    rWait: 'Vänta – bottarna gör sina drag.',
+    rKlar: 'Du har tryckt Klar. Lägger någon ett kort på dig får du göra fler drag.',
+    selLost: '{bot} lade ett kort på platsen du valde, så den kan inte bytas längre. Välj igen.',
     rOver: 'Förberedelserundan är slut.',
     // Events.
     youSwap: 'Du lade ut {out} och tog {in} till handen.',
@@ -243,11 +245,11 @@ const STR = {
   en: {
     title: 'Preparation round',
     playTitle: 'Play begins',
-    intro: 'Before play begins you may freely move cards between your hand and your spots, and place a hand card onto an opponent\'s spot of the same rank. Press Ready when you are satisfied.',
+    intro: 'Before play begins you may freely move cards between your hand and your spots, and place a hand card onto an opponent\'s spot of the same rank. The bots make their moves at the same time. Press Ready when you are satisfied.',
     rulesShow: 'What may I do?',
     rulesHide: 'Hide',
     rules: [
-      'Freely move cards between your hand and your own open table cards: swap a hand card for an open table card that lies alone on its spot, or put a hand card of the same rank on top of one of your own. Every spot keeps at least one card.',
+      'Freely move cards between your hand and your own open table cards: swap a hand card for an open table card that lies alone on its spot, or put a hand card of the same rank on top of one of your own – then refill your hand to 3 from the draw pile. Every spot keeps at least one card.',
       'Place a hand card onto any opponent\'s open table card of the same rank – they then have 2+ cards there. After each such card you refill your hand to 3 from the draw pile – with 3 or more already, you draw nothing.',
       'Everyone may pick extra cards (the ones on top) up from their spots into their hand – but every spot keeps at least one card.',
       'You can have more than 3 cards in hand if extras come from your own open table cards – but never from the draw pile.',
@@ -259,10 +261,10 @@ const STR = {
     // DESIGN CHOICE 4: English 'Ready' for Klar; the rules page has no English word for it.
     klar: 'Ready', klarChip: 'Ready',
     klarAgain: 'Ready again',
-    botsWorking: 'The bots are making their moves…',
+    botsWorking: 'Waiting for the bots…',
+    youKlarStatus: 'You are ready. Waiting for the bots…',
     youAreKlar: 'You are ready.',
-    statusStart: 'Arrange your cards. No hurry – press Ready when you are satisfied.',
-    statusAgain: 'Your move again. Press Ready when you are satisfied.',
+    statusStart: 'Arrange your cards while the bots arrange theirs. No hurry – press Ready when you are satisfied.',
     selHand: '{card} selected. Tap a spot with a gold frame.',
     selPlats: '{card} selected. Tap a card in your hand to swap.',
     chipSwap: 'Swap', chipLay: 'Place',
@@ -274,7 +276,8 @@ const STR = {
     rMultiSel: 'This spot holds {n} cards and cannot be swapped away. Tap Pick up to take the extras.',
     rPickFirst: 'First choose a hand card to place on {bot}.',
     rOwnOnly: 'You can only swap with your own spots.',
-    rWait: 'Wait – the bots are making their moves.',
+    rKlar: 'You have pressed Ready. If someone places a card on you, you can move again.',
+    selLost: '{bot} placed a card on the spot you chose, so it can no longer be swapped. Choose again.',
     rOver: 'The preparation round is over.',
     youSwap: 'You put out {out} and took {in} into your hand.',
     youLayOwn: 'You put {card} on {rank}.',
@@ -358,15 +361,16 @@ function deal() {
   // The sample deal makes all four moves possible from the start:
   //   swap K♥ out onto a plats; lay 7♣ on your own 7♠;
   //   lay 4♦ on Bot 1's 4♠; take up extras once a plats has them.
+  // layOnYou: 'any' lays as soon as it can; 'afterKlar' watches until you press Klar (SCRIPT).
   return {
     players: [
       { id: 0, human: true, hand: ['4♦','K♥','7♣'].map(C), platser: [['7♠'],['5♥'],['Q♦']].map((p) => p.map(C)), klar: false },
       // Scripted bots. capHuman = cards it may still lay on you (Q-24 per-game cap); capBot = on other bots.
-      { id: 1, hand: ['A♥','3♦','6♠'].map(C), platser: [['4♠'],['J♣'],['8♥']].map((p) => p.map(C)), klar: false, capHuman: 0, capBot: 0 },
-      { id: 2, hand: ['7♦','5♠','4♣'].map(C), platser: [['9♦'],['J♠'],['A♠']].map((p) => p.map(C)), klar: false, capHuman: 1, capBot: 0 },
+      { id: 1, hand: ['A♥','3♦','5♠'].map(C), platser: [['4♠'],['J♣'],['8♥']].map((p) => p.map(C)), klar: false, capHuman: 1, capBot: 0, layOnYou: 'any' },
+      { id: 2, hand: ['7♦','5♦','4♣'].map(C), platser: [['9♦'],['J♠'],['A♠']].map((p) => p.map(C)), klar: false, capHuman: 1, capBot: 0, layOnYou: 'afterKlar' },
       { id: 3, hand: ['8♣','10♦','Q♥'].map(C), platser: [['K♠'],['5♣'],['3♥']].map((p) => p.map(C)), klar: false, capHuman: 0, capBot: 1 },
     ],
-    deck: ['6♥','9♠','3♣','2♦','J♥','8♦','5♦','K♣','10♠','2♣','6♦','9♥','Q♠','4♥','A♦','10♣'].map(C),
+    deck: ['6♥','9♠','3♣','2♦','J♥','8♦','6♠','K♣','10♠','2♣','6♦','9♥','Q♠','4♥','A♦','10♣'].map(C),
   };
 }
 
@@ -377,8 +381,8 @@ function reset() {
   const d = deal();
   S = {
     players: d.players, deck: d.deck,
-    phase: 'human',          // human | bots | ended | play
-    round: 1,                // 1 = first step, >1 = acting again after a lift
+    phase: 'prep',           // prep | ended | play
+    klarPresses: 0,          // how often you have pressed Klar
     sel: null,               // { zone: 'hand', i } | { zone: 'plats', p }
     firstLayConfirmed: false, // Q-23: asked once per game
     confirm: null,
@@ -390,7 +394,12 @@ function reset() {
     arrive: new Set(),       // card ids to animate in, consumed by one render
     glow: new Map(),         // card id -> expiry time
     marks: {},               // your plats index -> bot name, for what bots laid on you
-    touched: [],             // lines describing what bots did to you this bots' step
+    liftLines: [],           // bot lays that lifted your Klar, shown in the banner
+    botNext: {},             // bot id -> time of its next action
+    lastBotAt: 0,            // time of the last bot action, for the minimum gap
+    holdUntil: 0,            // no bot acts before this (after a lay on you)
+    rand: seeded(20261229),
+    pointerDown: false,
     activeBot: null,
     skip: false,
     starter: null,
@@ -462,17 +471,47 @@ function humanLayOpp(i, b, p) {
   const target = bot.platser[p];
   const rank = topCard(target).r;
   target.push(c); glow(c);
-  const wasKlar = bot.klar; bot.klar = false;   // Q-26: laying on a Klar player lifts their Klar
+  const wasKlar = bot.klar; bot.klar = false; wake(bot);   // Q-26: laying on a Klar player lifts their Klar
   let s = t('youLayOpp', { card: lbl(c), whose: whose(bot), rank: bareRank(rank) }) + drawText(pl);
   if (wasKlar) s += t('lifted', { bot: nameOf(bot) });
   S.status = s; S.sel = null; S.msg = null;
 }
 
-/* ═════════ Scripted bots ═════════
-   Not the real bot policy (S-016.5). Each bot, in seat order, repeats:
-   take up extras (not 2s or 10s), put its best cards out, lay a 3–9 on you
-   while its cap lasts, lay a 3–9 on another bot while its cap lasts, then Klar.
-   Bot 2 lays one card on you; Bot 3 lays one on Bot 1, whose Klar is then lifted. */
+/* ═════════ Scripted bots, acting at the same time as you (Q-30) ═════════
+   Not the real bot policy (S-016.5); a deterministic script that covers the cases to try.
+   Each bot, on its own clock, does one action at a time:
+     take up extras (not 2s or 10s), put its best cards out, lay a 3–9 on you within its cap,
+     lay a 3–9 on another bot within its cap, then Klar.
+   SCRIPT (prototype only, not a proposal for S-016.5):
+     Bot 1 lays on you while you are still arranging, if your 5 is still out.
+     Bot 2 watches until you press Klar, then lays on you, which lifts your Klar (Q-26).
+     Bot 3 lays on Bot 1 once Bot 1 is Klar, which lifts Bot 1's Klar. */
+
+/*
+ * DESIGN CHOICE 10, the pace of the bots (Q-30: "i ett lugnt och realistiskt tempo"):
+ *  - first action: Bot 1 after 2.5 s, Bot 2 after 3.5 s, Bot 3 after 4.5 s, each plus 0–1 s;
+ *  - then 2.5–5 s between one bot's actions, at random (seeded, so every run is the same);
+ *  - never two bot actions within 1.2 s of each other, so bots never act in sync;
+ *  - after a bot lays on you, every bot holds still for at least 3.5 s;
+ *  - no bot acts while your finger is on the screen or the confirmation sheet is open;
+ *  - "Hoppa över animationer" runs all of it at a tenth of the time.
+ */
+const PACE = { first: [2500, 3500, 4500], jitter: 1000, min: 2500, max: 5000, gap: 1200, afterLayOnYou: 3500, watch: 1500, fast: 0.1 };
+
+function seeded(seed) {
+  return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+}
+const scale = () => (S.skip ? PACE.fast : 1);
+const think = () => (PACE.min + S.rand() * (PACE.max - PACE.min)) * scale();
+
+function startClocks() {
+  const now = Date.now();
+  bots().forEach((b, i) => { S.botNext[b.id] = now + (PACE.first[i] + S.rand() * PACE.jitter) * scale(); });
+  schedule();
+}
+
+/** A player who was laid on gets back on the clock (Q-26). */
+function wake(bot) { S.botNext[bot.id] = Math.max(S.botNext[bot.id] || 0, Date.now() + think()); }
 
 function botStep(bot) {
   // 1. Take up extras (Q-24, levels 2–5), unless they are 2s or 10s.
@@ -491,26 +530,26 @@ function botStep(bot) {
     let hi = 0; bot.hand.forEach((c, i) => { if (val(c) > val(bot.hand[hi])) hi = i; });
     if (val(bot.hand[hi]) > val(bot.platser[low][0])) {
       const c = bot.hand[hi], out = bot.platser[low][0];
-      bot.hand[hi] = out; bot.platser[low] = [c]; glow(c, 1800);
+      bot.hand[hi] = out; bot.platser[low] = [c]; glow(c, 2500);
       return { text: t('botSwap', { bot: nameOf(bot), out: lbl(c), in: lbl(out) }) };
     }
   }
   const low39 = (c) => val(c) <= ORDER.indexOf('9');
   // 3. Lay on you, within its per-game cap (Q-10, Q-24).
   //    DESIGN CHOICE 2: one status line per action; a long glow and a 'Från Bot N' tag on your plats;
-  //    the lay is listed in the 'Du är inte klar längre' banner.
+  //    if it lifts your Klar, the 'Du är inte klar längre' banner lists it.
   if (bot.capHuman > 0) {
+    if (bot.layOnYou === 'afterKlar' && !me().klar) return { wait: true };   // SCRIPT: Bot 2 watches
     for (let i = 0; i < bot.hand.length; i++) {
       const c = bot.hand[i]; if (!low39(c)) continue;
       const p = me().platser.findIndex((pl) => topCard(pl).r === c.r);
       if (p < 0) continue;
       bot.hand.splice(i, 1); me().platser[p].push(c); bot.capHuman--;
-      glow(c, 60000); S.marks[p] = nameOf(bot);
+      glow(c, 120000); S.marks[p] = nameOf(bot);
       const drawn = drawUpTo3(bot);
       const line = t('botLayYou', { bot: nameOf(bot), arank: aRank(c.r), rank: yourRank(c.r) });
-      S.touched.push(line);
-      me().klar = false;                               // Q-26
-      return { text: line + (drawn.length ? t('botDrew', { bot: nameOf(bot), n: drawn.length }) : ''), slow: true };
+      if (me().klar) { me().klar = false; S.liftLines.push(line); }   // Q-26
+      return { text: line + (drawn.length ? t('botDrew', { bot: nameOf(bot), n: drawn.length }) : ''), layOnYou: true, plats: p };
     }
   }
   // 4. Lay on another bot, within its cap.
@@ -521,13 +560,13 @@ function botStep(bot) {
         if (other === bot) continue;
         const p = other.platser.findIndex((pl) => topCard(pl).r === c.r);
         if (p < 0) continue;
-        bot.hand.splice(i, 1); other.platser[p].push(c); bot.capBot--; glow(c, 2600);
-        const wasKlar = other.klar; other.klar = false;  // Q-26
+        if (!other.klar) return { wait: true };                              // SCRIPT: Bot 3 waits for Bot 1's Klar
+        bot.hand.splice(i, 1); other.platser[p].push(c); bot.capBot--; glow(c, 3000);
+        other.klar = false; wake(other);                                       // Q-26
         const drawn = drawUpTo3(bot);
         let s = t('botLayBot', { bot: nameOf(bot), arank: aRank(c.r), whose: whose(other), rank: bareRank(c.r) });
         if (drawn.length) s += t('botDrew', { bot: nameOf(bot), n: drawn.length });
-        if (wasKlar) s += t('lifted', { bot: nameOf(other) });
-        return { text: s, slow: true };
+        return { text: s + t('lifted', { bot: nameOf(other) }) };
       }
     }
   }
@@ -535,36 +574,53 @@ function botStep(bot) {
   return { text: t('botKlar', { bot: nameOf(bot) }) };
 }
 
-const NORMAL = 900, SLOW = 1700, FAST = 90;   // DESIGN CHOICE 10: bot pacing, close to play pacing
-
-function runBots() {
-  const next = bots().find((b) => !b.klar);
-  if (!next) { S.activeBot = null; afterBots(); return; }
-  S.activeBot = next.id;
-  const step = botStep(next);
-  S.status = step.text;
-  render();
-  S.timer = setTimeout(runBots, S.skip ? FAST : (step.slow ? SLOW : NORMAL));
+/** Runs the next bot action that is due. One timer for all bots, so two actions never coincide. */
+function schedule() {
+  clearTimeout(S.timer);
+  if (S.phase !== 'prep') return;
+  const waiting = bots().filter((b) => !b.klar);
+  if (!waiting.length) return;
+  const b = waiting.reduce((x, y) => (S.botNext[x.id] <= S.botNext[y.id] ? x : y));
+  const at = Math.max(S.botNext[b.id], S.lastBotAt + PACE.gap * scale(), S.holdUntil);
+  S.timer = setTimeout(() => botTick(b), Math.max(0, at - Date.now()));
 }
 
-function afterBots() {
-  if (!me().klar) {
-    // Q-26: someone laid on you after your Klar, so you act again with every move allowed.
-    S.phase = 'human'; S.round++; S.msg = null;
-    S.status = t('statusAgain');
-    render();
-    return;
+function botTick(bot) {
+  if (S.phase !== 'prep') return;
+  // Never change the table under the player's finger or behind the confirmation sheet.
+  if (S.pointerDown || S.confirm) { S.botNext[bot.id] = Date.now() + 400; schedule(); return; }
+  const step = botStep(bot);
+  if (step.wait) { S.botNext[bot.id] = Date.now() + PACE.watch * scale(); schedule(); return; }
+  const now = Date.now();
+  S.status = step.text; S.activeBot = bot.id; S.lastBotAt = now;
+  S.botNext[bot.id] = now + think();
+  if (step.layOnYou) {
+    S.holdUntil = now + PACE.afterLayOnYou * scale();
+    // A bot's move never silently changes what you selected: a plats you picked to swap
+    // that now holds several cards is let go, with a reason.
+    if (S.sel && S.sel.zone === 'plats' && S.sel.p === step.plats) {
+      S.sel = null; S.msg = { text: t('selLost', { bot: nameOf(bot) }), refuse: true };
+    }
   }
-  endRound();
+  render();
+  if (!checkEnd()) schedule();
+}
+
+/** Q-26, Q-30: the round ends when every player is Klar; a lay always lifts its target's Klar,
+    so "nobody has laid on anyone since" holds whenever everyone is Klar. */
+function checkEnd() {
+  if (S.phase === 'prep' && S.players.every((p) => p.klar)) { endRound(); return true; }
+  return false;
 }
 
 function pressKlar() {
-  me().klar = true;
-  S.sel = null; S.msg = null; S.marks = {}; S.touched = []; S.glow.clear();
-  S.phase = 'bots';
-  S.status = t('botsWorking');
+  me().klar = true; S.klarPresses++;
+  S.sel = null; S.msg = null; S.liftLines = [];
+  S.status = t('youKlarStatus');
+  // A bot that was watching you takes a full think before it answers your Klar.
+  bots().forEach((b) => { if (!b.klar) wake(b); });
   render();
-  S.timer = setTimeout(runBots, S.skip ? FAST : 500);
+  if (!checkEnd()) schedule();
 }
 
 /* Q-21: lowest hand card after förberedelserundan starts; ties break on the next lowest. */
@@ -609,16 +665,22 @@ function refuse(text, key) { S.msg = { text, refuse: true }; S.shake = key; rend
 
 function onTap(el) {
   const a = el.dataset.act;
-  if (a === 'lang') { LANG = el.dataset.lang; document.documentElement.lang = LANG; if (S.phase === 'human' && !S.sel && !S.msg) S.status = t(S.round > 1 ? 'statusAgain' : 'statusStart'); render(); return; }
-  if (a === 'restart') { clearTimeout(S.timer); reset(); render(); return; }
+  if (a === 'lang') { LANG = el.dataset.lang; document.documentElement.lang = LANG; if (S.phase === 'prep' && !S.moved && S.lastBotAt === 0) S.status = t('statusStart'); render(); return; }
+  if (a === 'restart') { clearTimeout(S.timer); reset(); render(); startClocks(); return; }
   if (a === 'rules') { S.showRules = !S.showRules; render(); return; }
-  if (a === 'skip') { S.skip = !S.skip; render(); return; }
+  if (a === 'skip') {
+    // Rescale the time left on every bot's clock.
+    const now = Date.now(), f = S.skip ? 1 / PACE.fast : PACE.fast;
+    for (const id in S.botNext) S.botNext[id] = now + Math.max(0, S.botNext[id] - now) * f;
+    S.holdUntil = now + Math.max(0, S.holdUntil - now) * f;
+    S.skip = !S.skip; render(); schedule(); return;
+  }
   if (a === 'endok') { startPlay(); return; }
   if (a === 'cancel') { S.confirm = null; render(); return; }
-  if (a === 'confirm') { const c = S.confirm; S.confirm = null; S.firstLayConfirmed = true; humanLayOpp(c.i, c.b, c.p); render(); return; }
+  if (a === 'confirm') { const c = S.confirm; S.confirm = null; S.firstLayConfirmed = true; humanLayOpp(c.i, c.b, c.p); render(); schedule(); return; }
 
-  if (S.phase === 'bots') { refuse(t('rWait'), null); return; }
-  if (S.phase !== 'human') { refuse(t('rOver'), null); return; }
+  if (S.phase !== 'prep') { refuse(t('rOver'), null); return; }
+  if (me().klar) { refuse(t('rKlar'), null); return; }
 
   if (a === 'klar') { pressKlar(); return; }
 
@@ -652,9 +714,14 @@ function onTap(el) {
     const c = me().hand[S.sel.i];
     if (topCard(plats).r !== c.r) { refuse(t('rRank', { card: lbl(c), whose: whose(bot), rank: bareRank(topCard(plats).r) }), 'opp' + b + p); return; }
     if (!S.firstLayConfirmed) { S.confirm = { i: S.sel.i, b, p }; render(); return; }
-    humanLayOpp(S.sel.i, b, p); render(); return;
+    humanLayOpp(S.sel.i, b, p); render(); schedule(); return;
   }
 }
+
+// The bots wait while a finger is on the screen, so a tap never lands on a redrawn table.
+document.addEventListener('pointerdown', () => { S.pointerDown = true; }, true);
+document.addEventListener('pointerup', () => { S.pointerDown = false; }, true);
+document.addEventListener('pointercancel', () => { S.pointerDown = false; }, true);
 
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
@@ -694,7 +761,7 @@ function stackHtml(plats, size) {
 
 function render() {
   const pl = me();
-  const humanTurn = S.phase === 'human';
+  const humanTurn = S.phase === 'prep' && !pl.klar;
   const selHand = humanTurn && S.sel && S.sel.zone === 'hand' ? pl.hand[S.sel.i] : null;
   const selPlats = humanTurn && S.sel && S.sel.zone === 'plats' ? S.sel.p : null;
   const title = S.phase === 'play' ? t('playTitle') : t('title');
@@ -713,8 +780,8 @@ function render() {
   }
 
   // Q-26 banner: you were laid on after your Klar (DESIGN CHOICE 2).
-  if (humanTurn && S.round > 1 && S.touched.length) {
-    h += `<div class="banner"><strong>${t('liftTitle')}</strong><ul>${S.touched.map((l) => `<li>${l}</li>`).join('')}</ul>${t('liftBody')}</div>`;
+  if (humanTurn && S.liftLines.length) {
+    h += `<div class="banner"><strong>${t('liftTitle')}</strong><ul>${S.liftLines.map((l) => `<li>${l}</li>`).join('')}</ul>${t('liftBody')}</div>`;
   }
   if (S.phase === 'play') {
     const s = S.starter;
@@ -724,7 +791,7 @@ function render() {
   // Opponents
   h += '<div class="opponents">';
   for (const b of bots()) {
-    const active = S.activeBot === b.id && S.phase === 'bots';
+    const active = S.activeBot === b.id && S.phase === 'prep';
     h += `<div class="opponent ${active ? 'opponent-active' : ''}"><div class="opp-head"><span class="opp-name">${nameOf(b)}</span>`;
     h += b.klar && S.phase !== 'play' ? `<span class="klar-chip">${t('klarChip')}</span>` : '';
     h += '</div>';
@@ -791,16 +858,16 @@ function render() {
   h += `<div class="hand" aria-label="${t('myHand')}">`;
   pl.hand.forEach((c, i) => {
     const isSel = selHand && S.sel.i === i;
-    const tag = S.arrive.has(cid(c)) || (S.glow.get(cid(c)) > Date.now() && S.phase === 'human') ? t('newTag') : '';
+    const tag = S.arrive.has(cid(c)) || (S.glow.get(cid(c)) > Date.now() && S.phase === 'prep') ? t('newTag') : '';
     h += `<div data-act="hand" data-i="${i}" class="hand-card ${isSel ? 'sel' : ''}" style="left:${left0 + i * step}px;z-index:${i + 1}">${cardHtml(c, 'c-hand', { style: 'position:relative', cls: selPlats !== null ? 'target-hand' : '', tag })}</div>`;
   });
   h += '</div>';
 
   // Bottom bar
   h += '<div class="bar">';
-  if (S.phase === 'human') {
-    h += `<button class="primary" data-act="klar">${S.round > 1 ? t('klarAgain') : t('klar')}</button>`;
-  } else if (S.phase === 'bots') {
+  if (humanTurn) {
+    h += `<button class="primary" data-act="klar">${S.klarPresses > 0 ? t('klarAgain') : t('klar')}</button>`;
+  } else if (S.phase === 'prep') {
     h += `<button class="primary" disabled>${t('botsWorking')}</button><div class="bar-note">${t('youAreKlar')}</div>`;
   } else if (S.phase === 'ended') {
     h += `<button class="primary" disabled>${t('allKlar')}</button>`;
@@ -858,6 +925,7 @@ function scheduleGlowRefresh() {
 window.addEventListener('resize', () => render());
 reset();
 render();
+startClocks();
 }
 </script>
 </body>

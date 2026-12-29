@@ -2,11 +2,14 @@
 
 The player-facing criteria for `förberedelserundan`, written for `frontend` (S-016.6) to turn into tests. The prototype next to this file, `index.html`, shows each of them with sample data and scripted bots.
 
-Sources: the S-016 decisions in `BACKLOG.md` (Q-8, Q-9, Q-10, Q-15 to Q-24, Q-26, Q-28 and Q-29), the rules page section Förberedelserundan, and the S-016.2 criteria in `docs/design/S-016.0-forberedelserundan.md`. Where the design note differs from the backlog, the backlog wins:
+Sources: the S-016 decisions in `BACKLOG.md` (Q-8, Q-9, Q-10, Q-15 to Q-24, Q-26, Q-28, Q-29 and Q-30), the rules page section Förberedelserundan, and the S-016.2 criteria in `docs/design/S-016.0-forberedelserundan.md`. Where the design note differs from the backlog, the backlog wins:
 
 - **Q-26 replaces "answer once" (Q-15) and G-1.** The design note's criteria "the screen makes clear this is the last turn before play" and "in the answer, opponents' `platser` are not offered as targets *(G-1)*" are dropped. After a lift, every move is allowed again, laying on bots included.
 - **Q-29 replaces "without drawing" in Q-17.** A lay on an own `plats` now draws up to 3, as a lay on an opponent does. The design note's "a lay on an own `plats` followed by taking that card up restores the state" no longer holds; only a swap is undone by the reverse swap.
 - **Q-28 adds a refill at the end** of `förberedelserundan`, before the starter is decided.
+- **Q-30 replaces the order in Q-15** ("the human first, then the bots after Klar"): the bots act at the same time as the human, at a calm, realistic pace. Q-26 stands: Klar holds only until someone lays on you. Section F is written for Q-30.
+
+What the bots choose to do is S-016.5's business, not this story's. The prototype's bots follow a fixed script so that every case can be tried: Bot 1 lays on you while you arrange, Bot 2 waits for your Klar and then lays on you, and Bot 3 lays on Bot 1 once Bot 1 is Klar. The script is not a criterion.
 
 Each criterion names the decision it rests on. **[ux]** marks a design choice the backlog does not state. The prototype proposes it, and the product owner decides it when approving the prototype. These choices are listed again at the end.
 
@@ -24,8 +27,8 @@ Words: Swedish `plats`/`platser`, English "spot"/"spots"; Swedish `Klar`, Englis
 
 ## B. Before the first move
 
-- **B-1** (design note) Before the first move, the screen names `förberedelserundan` in its heading and says in one line what the player may do, in the rules page's words: swap with your `platser`, lay a same-rank hand card on an opponent's `plats`, press Klar when satisfied.
-- **B-2** A visible link, "Vad får jag göra?" / "What may I do?", opens the five rules from the rules page's Förberedelserundan section (`prep.rule1` to `prep.rule5`), word for word. No tooltip carries any rule or reason (B-008).
+- **B-1** (design note) Before the first move, the screen names `förberedelserundan` in its heading and says in one line what the player may do, in the rules page's words: swap with your `platser`, lay a same-rank hand card on an opponent's `plats`, the bots move at the same time (Q-30), press Klar when satisfied.
+- **B-2** A visible link, "Vad får jag göra?" / "What may I do?", opens the five rules from the rules page's Förberedelserundan section (`prep.rule1` to `prep.rule5`), word for word, with rule 1 in the wording the product owner approved for Q-29 ("… ovanpå ett av dina egna – då fyller du på handen till 3 från stapeln. …"). No tooltip carries any rule or reason (B-008).
 - **B-3** After the first move, the one-line explanation folds away and only the link remains. **[ux]**
 
 ## C. The human's moves
@@ -60,7 +63,7 @@ Selection is tap, then tap. Tapping a selected card again deselects it.
   | An own `plats` with several cards, with nothing selected | "Platsen har 2 kort och kan inte bytas bort. Tryck Ta upp för att ta upp de extra." | Q-17 |
   | A bot's `plats`, with nothing selected | "Välj först ett kort på handen att lägga på Bot 1." | Q-8 |
   | A bot's `plats`, with an own `plats` selected | "Du byter bara med dina egna platser." | Q-17 |
-  | Anything, while the bots act | "Vänta – bottarna gör sina drag." | Q-15 |
+  | A card or a `plats`, after pressing Klar and before being laid on | "Du har tryckt Klar. Lägger någon ett kort på dig får du göra fler drag." | Q-26 |
 
   Each reason exists in English too (see `STR.en` in the prototype).
 - **D-5** No reason or rule is ever given only in a tooltip or `title` attribute (B-008).
@@ -75,19 +78,33 @@ Selection is tap, then tap. Tapping a selected card again deselects it.
 - **E-3** (Q-23) Once confirmed, the sheet never appears again in that game, in this round or after a lift. A new game asks again.
 - **E-4** (Q-23) Own-card moves never ask for confirmation.
 
-## F. Klar, the bots, and Klar again
+## F. The bots act at the same time, Klar, and Klar again
 
-- **F-1** (Q-15) An always-visible **Klar** / **Ready** button sits at the bottom of the screen and stays there when the page scrolls. Nothing hurries the human: no timer, no countdown.
-- **F-2** (Q-15) Pressing Klar ends the human's moves. The button turns into a disabled "Bottarna gör sina drag…", with "Du är klar." below it.
-- **F-3** (Q-15) The bots act in seat order, one action at a time. The acting bot's panel is framed in gold. Each action is one line in the status line, for example "Bot 2 lade en 7:a på din 7:a. Bot 2 drog 1 kort." Pacing **[ux]**: about 0.9 s per action, 1.7 s for a lay on any player.
-- **F-4** The "Hoppa över animationer" / "Skip animations" link speeds the bots up, as it does in play.
-- **F-5** (Q-26) When a bot presses Klar, its panel shows a "Klar" chip. When anyone lays on it, the chip goes; it acts again once the bots before it are done, and shows the chip again when it is Klar.
-- **F-6** (Q-15, Q-10) A card a bot lays on the human glows on that `plats`, and the `plats` carries the tag "Från Bot 2" / "From Bot 2". Both stay until the human presses Klar again or moves that card, by taking it up or swapping it away.
-- **F-7** (Q-26) If any bot laid a card on the human after the human pressed Klar, the human's Klar is lifted when the bots are done. A banner, "Du är inte klar längre", lists every such lay ("Bot 2 lade en 7:a på din 7:a.") and says they may take the card up and press Klar again.
-- **F-8** (Q-26) After a lift, every move is allowed again: swap, lay on an own `plats`, take up, and lay on a bot. Laying on a bot lifts that bot's Klar (C-9).
-- **F-9** (Q-26) After a lift, the button reads "Klar igen" / "Ready again". Pressing it lets every bot that is not Klar act. If none is, and nobody has laid on the human since, `förberedelserundan` ends.
-- **F-10** (Q-26) `förberedelserundan` ends exactly when every player has pressed Klar and nobody has laid on anyone since. If no bot laid on the human, it ends right after the bots, without asking the human anything.
-- **F-11** (Q-24) The prototype's bots lay on the human only within their per-game cap. The UI never assumes a number of lifts; it repeats F-7 to F-9 for as long as the engine lifts the human's Klar.
+- **F-1** (Q-30) The bots start acting a few seconds after the table appears, while the human acts. Nothing the human does waits for a bot, and no bot waits for the human's Klar unless its own policy says so.
+- **F-2** (Q-30) **Pace.** Each bot does one action at a time, on its own clock, and the bots never act in sync. The timings are a **[ux]** proposal (design choice 10):
+  - a bot's first action comes 2.5 s (Bot 1), 3.5 s (Bot 2) or 4.5 s (Bot 3) after the table appears, plus 0 to 1 s;
+  - after that, 2.5 to 5 s pass between one bot's actions, chosen at random;
+  - two bot actions are never less than 1.2 s apart, whichever bots they come from;
+  - after a bot lays on the human, no bot acts for at least 3.5 s, so the human cannot miss it;
+  - after the human presses Klar, a bot still acting takes a full 2.5 to 5 s before its next action.
+
+  Test with fake timers: over a scripted round, record the time of every bot action; consecutive actions are at least 1.2 s apart, actions of one bot at least 2.5 s apart, and the action after a lay on the human at least 3.5 s later.
+- **F-3** (Q-30) Each bot action is one line in the status line, for example "Bot 2 lade en 7:a på din 7:a. Bot 2 drog 1 kort.". The panel of the bot that acted last is framed in gold. Cards a bot moves glow for a moment.
+- **F-4** The "Hoppa över animationer" / "Skip animations" link runs every bot timing at a tenth of its length, including the time already left on each clock, and switching back restores it.
+- **F-5** (Q-30) **No clashes with the human's taps.**
+  - No bot acts while a finger is on the screen (between `pointerdown` and `pointerup`), so a tap never lands on a table that was just redrawn. The bot acts just after.
+  - No bot acts while the first-lay confirmation sheet (E-1) is open, so the target cannot change under it.
+  - A bot never changes the human's hand, so a selected hand card stays selected through any bot action; its gold targets are recomputed after every bot action.
+  - If a bot lays on the `plats` the human selected for a swap, that `plats` can no longer be swapped: the selection is released and the message line says why, "Bot 1 lade ett kort på platsen du valde, så den kan inte bytas längre. Välj igen."
+  - Every tap is checked against the table as it is at the moment of the tap; a target that changed is refused with the reasons in D-4.
+- **F-6** (Q-10, Q-30) A card a bot lays on the human glows on that `plats`, and the `plats` carries the tag "Från Bot 2" / "From Bot 2". The tag stays until the human takes that card up or swaps it away, or `förberedelserundan` ends. The glow lasts about two minutes, or until the card is moved.
+- **F-7** (Q-15) An always-visible **Klar** / **Ready** button sits at the bottom of the screen and stays there when the page scrolls. Nothing hurries the human: no timer, no countdown.
+- **F-8** (Q-26, Q-30) Pressing Klar stops the human's moves. The button turns into a disabled "Väntar på bottarna…" / "Waiting for the bots…", with "Du är klar." below it. The bots carry on until they are done. A tap on a card or `plats` is refused (D-4).
+- **F-9** (Q-26) When a bot presses Klar, its panel shows a "Klar" chip. When anyone lays on it, the chip goes at once, and the bot acts again after a think time (F-2).
+- **F-10** (Q-26) If a bot lays on the human after the human pressed Klar, the human's Klar is lifted at once. A banner, "Du är inte klar längre", lists every such lay ("Bot 2 lade en 7:a på din 7:a.") and says they may take the card up and press Klar again. A lay on the human before their Klar lifts nothing and shows no banner; F-3 and F-6 still apply.
+- **F-11** (Q-26) After a lift, every move is allowed again: swap, lay on an own `plats`, take up, and lay on a bot. Laying on a bot lifts that bot's Klar (C-9). The button reads "Klar igen" / "Ready again".
+- **F-12** (Q-26, Q-30) `förberedelserundan` ends exactly when every player, the human and every bot, is Klar. Because every lay lifts its target's Klar, this is also the moment nobody has laid on anyone since. It ends without asking the human anything more.
+- **F-13** (Q-24) The bots lay on the human only within their per-game cap. The UI never assumes a number of lifts; it repeats F-10 and F-11 for as long as the engine lifts the human's Klar.
 
 ## G. The end of `förberedelserundan`
 
@@ -116,7 +133,7 @@ Selection is tap, then tap. Tapping a selected card again deselects it.
 The product owner decides these when approving the prototype. Each is marked `DESIGN CHOICE N` in the prototype's source, with the number used below.
 
 1. **How a `plats` with several cards is drawn**: fanned upward, every corner visible, with a number badge. S-016.3 (`game-artist`) may redraw it.
-2. **How a bot's move is announced**: one status line per action, in the form "Bot 2 lade en 7:a på din 7:a"; a gold glow and a "Från Bot 2" tag on the human's `plats`; a "Du är inte klar längre" banner that lists every lay.
+2. **How a bot's move is announced**: one status line per action, in the form "Bot 2 lade en 7:a på din 7:a"; a gold glow and a "Från Bot 2" tag on the human's `plats`; a "Du är inte klar längre" banner that lists every lay that lifted the human's Klar (F-3, F-6, F-10).
 3. **A bot's arranging is shown**, with the cards named: "Bot 1 lade ut A♥ och tog 4♠ till handen". Both cards are public, since the one taken in was face up.
 4. **English "Ready" for Klar.** The rules page has no English word for it.
 5. **Hand-first on a same-rank own `plats` means "lay on", never "swap"** (C-3). Plats-first always means swap.
@@ -124,5 +141,5 @@ The product owner decides these when approving the prototype. Each is marked `DE
 7. **`högen` is hidden during `förberedelserundan`**; `dragstapeln` sits beside the status line (A-7).
 8. **The intro line folds away after the first move** (B-3).
 9. **The end card closes itself** after about 4.5 seconds (G-3), and does not name a bot's lowest card (G-1).
-10. **Bot pacing**: about 0.9 s per action and 1.7 s for a lay (F-3).
+10. **Bot pacing and clash rules** (Q-30): first actions at 2.5, 3.5 and 4.5 s plus 0 to 1 s; 2.5 to 5 s between one bot's actions; at least 1.2 s between any two bot actions; 3.5 s of quiet after a lay on the human; a full think after the human's Klar; no bot action while a finger is down or the confirmation sheet is open (F-2, F-5).
 11. **Three bots in the sample deal**, the most the app offers, so the prototype tests the tightest layout (A-5).
