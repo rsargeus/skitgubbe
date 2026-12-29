@@ -197,6 +197,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016 | `Förberedelserundan`: the player arranges their cards, and may place cards on the opponents', before the first move | E-3 | several | `in progress` |
 | B-005 | Bots can livelock the game when only bots are left | E-4 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-005.1-livelock` |
 | B-006 | A player can finish on `fyra lika` with their last `dolt bordskort` | E-3 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-006.1-fyra-lika-dolt` |
+| B-020 | The bots play a hidden game behind the start screen and save it | E-5 | frontend | `todo` — added with the product owner's approval 2026-12-29 |
 | S-024 | The hand is shown sorted in game order | E-5 | frontend | `done` — added by the product owner 2026-12-29; code merged from branch `frontend/S-024.1-sorted-hand`, its backlog record committed straight to master by mistake (see the code review) |
 
 **Tasks:**
@@ -225,7 +226,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016.4 | `Förberedelserundan` in the engine, test first | `done` — backend; branch `backend/S-016.4-forberedelse`; the round stays off in the game until S-016.6 |
 | S-016.5 | How the bots play `förberedelserundan`, per level, test first | `done` — backend; branch `backend/S-016.5-bot-forberedelse` |
 | S-016.6 | The UI, from the approved prototype and art | `done` — frontend; branch `frontend/S-016.6-forberedelse`; tried and approved by the product owner on the branch preview, 2026-12-29 |
-| S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
+| S-016.7 | Acceptance, exploratory and regression testing | `done` — qa, without a browser (O-005): of 53 criteria, 51 hold (7 of them only in code, their look needing a browser), C-8 holds only in part (B-022), A-5 not checked; 3,420 scripted rounds with the real bots all ended with no rule broken; `docs/qa/S-016.7.md`. The product owner played the round on the branch preview, which is the human check |
 | S-016.8 | Q-29 in the rules text, `functions/ask.js` and `index.html`, Swedish and English | `done` — techlead; wording approved by the product owner on the branch preview, 2026-12-29 |
 | S-016.9 | Q-29 in the engine: a lay on your own `plats` draws up to 3 | `done` — backend; branch `backend/S-016.9-own-lay-draws` |
 | S-016.10 | Q-30 in the engine: every player acts freely during `förberedelserundan`, not one at a time | `done` — backend; branch `backend/S-016.10-simultaneous` |
@@ -455,6 +456,9 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 | ID | Bug | Found | Status |
 |---|---|---|---|
 | B-019 | Opponents' `dolda bordskort` are drawn beside their `öppna bordskort`, not beneath them, and an opponent's hand is drawn as one face-down card with a count. Together it looks as if the bots hold many hidden cards. Belongs with S-016.6, where opponents' `platser` must show several cards anyway | The product owner, playing on a phone | `done` — fixed by S-016.6 |
+| B-022 | A card drawn in `förberedelserundan` does not slide in from above as in the prototype; only the "Ny" tag fades in (criterion C-8) | S-016.7 | `open` |
+| B-021 | After a reload, a lifted Klar is forgotten: no "Du är inte klar längre" banner or glow, and the button reads "Klar" instead of "Klar igen" | S-016.7 | `open` |
+| B-020 | The bots play a hidden game behind the start screen: the round's bot runner starts whenever the state is in `förberedelserundan`, whatever screen shows, and every action is saved. A new visitor later sees "Fortsätt" for a game they never started; a saved game in the round goes on being played behind the start screen | S-016.7; confirmed by the techlead in the code | `todo` — sprint 6 |
 | B-018 | Comments in `moves.ts` and `bot.ts` and one bot test name say "the pile" where the domain term is `högen` (hard rule 9) | `guard`, sprint 6 | `open` |
 | B-017 | A player whose only cards of a rank are forbidden finishers may not lay even one of them: with `2 2` and nothing else, laying one 2 would not finish the player, but `legalPlays` and `legalMovesForView` drop the whole rank | B-005.1 | `open` |
 | B-016 | Dead end: two players left, one holding only an A, the other only a 10, `högen` empty, no bordskort. Neither may finish, so both stand over forever. Reached by turning the last `dolt bordskort`, so a human can hit it too. Needs a rule from the product owner (Q-27) | B-005.1 | `open` |
