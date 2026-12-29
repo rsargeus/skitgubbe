@@ -113,9 +113,11 @@ The rules engine and the table: from the deal to a crowned `skitgubbe`. The engi
   - **Decided 2026-12-27 (Q-15, F-1), the procedure:** the human player moves freely, with no limit, and presses Klar. Then every bot makes its moves, and whatever changed on the human's `platser` is shown clearly. If a bot touched the human's cards, the human may answer once and press Klar again; otherwise play starts. Bots have a cap **per game** on how many cards they lay on the human, so `förberedelserundan` always ends. No rounds for the human to learn. This suits one human at the table; online play would need it redesigned.
   - **Decided 2026-12-29 (Q-26), replacing "answer once" above: Klar holds only until someone touches your cards.** Every player, human or bot, makes their moves and presses Klar. If anyone lays a card on a player who has pressed Klar, that player's Klar is lifted and they may act again with every move allowed, laying on others included. `förberedelserundan` ends when everyone has pressed Klar and nobody has laid on anyone since.
   - **Decided 2026-12-29 (Q-28):** when `förberedelserundan` ends, every player holding fewer than 3 cards draws from `dragstapeln` up to 3, in seat order from seat 0, as far as it lasts, before the starter is decided. It follows "håll alltid minst 3 på handen".
+  - **Decided 2026-12-29 (Q-29), changing part of Q-17:** after laying a hand card on your own `plats`, you draw up to 3 from `dragstapeln`, as after a lay on an opponent. The product owner expected this when trying the prototype.
+  - **Decided 2026-12-29 (Q-30), replacing "the human first, then the bots after Klar" in Q-15:** the bots arrange and lay at the same time as the human, at a calm and realistic pace. Q-26 still holds: Klar lasts only until someone lays on you. The prototype shows it first (S-016.2); the engine follows once the product owner approves it (S-016.10).
   - Implementation guarantee (techlead, not a product-owner decision): `förberedelserundan` must always end. The product owner's cap on bots laying on the human (Q-15) bounds part of it; in addition, bots get a per-game cap of 3 cards each on laying on other bots (`MAX_LAYS_ON_BOTS`, S-016.5, measured against the design note's simulation); the engine stops allowing lays on others once 4 × the number of players lays have been made in the round (`LAYS_PER_PLAYER`, S-016.4); and the engine presses Klar for a bot on its 20th action in one turn (`BOT_ACTIONS_PER_TURN`, S-016.4), so a bot that only swaps back and forth cannot keep the round going. The human has no action limit (Q-15). The round then still ends by the product owner's rule, when everyone has pressed Klar. Normal play should never reach the engine's limit; if it would change how the game feels, the product owner decides.
   - **Decided 2026-12-27 (Q-16, F-2):** every `plats` keeps at least one card. Only extra cards may be taken up from a `plats`.
-  - **Decided 2026-12-27 (Q-17, F-3):** with their own cards a player may swap a hand card with the single card on a `plats`, take extras up, and lay a same-rank hand card on their own `plats` without drawing. A different rank on a `plats` is not allowed, nor swapping away a `plats` that holds several cards.
+  - **Decided 2026-12-27 (Q-17, F-3):** with their own cards a player may swap a hand card with the single card on a `plats`, take extras up, and lay a same-rank hand card on their own `plats` without drawing (changed by Q-29: it now draws up to 3). A different rank on a `plats` is not allowed, nor swapping away a `plats` that holds several cards.
   - **Decided 2026-12-28 (Q-18, F-4):** a `plats` with several cards plays like any `öppna bordskort` of that rank, one or all of its cards at once; the `dolt bordskort` beneath shows face down once all of them are played.
   - **Decided 2026-12-28 (Q-19, F-5):** any rank may be laid on an opponent's matching `plats`, the 2, the 10 and the A included.
   - **Decided 2026-12-28 (Q-20, F-6):** after each card laid on an opponent, the player draws up to 3 in hand, never beyond; with 3 or more in hand they draw nothing; with `dragstapeln` empty they may still lay.
@@ -221,6 +223,9 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016.5 | How the bots play `förberedelserundan`, per level, test first | `done` — backend; branch `backend/S-016.5-bot-forberedelse` |
 | S-016.6 | The UI, from the approved prototype and art | `proposed` — frontend |
 | S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
+| S-016.8 | Q-29 in the rules text, `functions/ask.js` and `index.html`, Swedish and English | `done` — techlead; wording approved by the product owner on the branch preview, 2026-12-29 |
+| S-016.9 | Q-29 in the engine: a lay on your own `plats` draws up to 3 | `in progress` — backend |
+| S-016.10 | Q-30 in the engine: every player acts freely during `förberedelserundan`, not one at a time | `proposed` — backend; after the product owner approves the prototype |
 | B-005.1 | A regression test that reproduces the livelock, then the fix in the bots | `done` — backend |
 | B-006.1 | A test for finishing on `fyra lika` with the last `dolt bordskort`, then the fix in the engine | `done` — backend |
 | S-024.1 | Tests for the display order, then a pure `sortHandForDisplay` used where the hand is drawn | `done` — frontend |
@@ -277,6 +282,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
   - Suite: 178 tests on the branch before master was merged in, 193 after (with S-024's tests), about 24 s; build passes. Verdict: merge.
 
 - **S-016.5**, branch `backend/S-016.5-bot-forberedelse`. `decideFörberedelseMove` for levels 1–5 per Q-24: take up extras (not 2s or 10s), swap the strongest hand card onto the weakest single-card `plats`, lay only 3–9 (level 1 anything, missing half its chances), levels 4–5 never make three on one `plats`, Klar when nothing useful is left. Caps: 1 or 2 cards on the human (Q-24); 3 on other bots (techlead guarantee, not Q-24). Level 1's choice to skip arranging holds within a turn; if its Klar is lifted later it may choose again. Public addition: `OpponentView.isBot`, since everyone at the table knows who is a person. Tests first (`fa8a088`, 33 tests), approved after confirming 29 failed only because of the stub; the same commit gives two existing `bot.test.ts` fixtures the new `isBot` field, with no assertion changed; implementation (`27299b3`) changes no test. The seeded whole-round test shows no bot ever reaching the engine's 20-action cap. Suite 226 tests; build passes. Left out and filed as S-025: levels 2–3 playing a rank's `öppna bordskort` together during play.
+
+- **S-016.8**, branch `techlead/S-016.8-rules-own-lay`. Q-29 in rule 1 of the rules page (Swedish and English) and in `functions/ask.js`. The product owner approved the wording on the branch preview on 2026-12-29. Also records Q-30 and S-016.10. The page's inline script still parses.
 
 **Statistics:** —
 
@@ -409,6 +416,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 26. ~~**Q-26** G-1: when the human answers after the bots' moves, may they lay cards on the bots, or only handle their own cards?~~ Answered 2026-12-29 with a different rule, which replaces "answer once" in Q-15: Klar holds only until someone touches your cards. Moved into S-016.
 27. **Q-27** B-016: what does a player do whose only cards are forbidden finishers when `högen` is empty and nobody else can play?
 28. ~~**Q-28** Does every player refill to 3 when `förberedelserundan` ends?~~ Answered 2026-12-29: yes. Moved into S-016.
+29. ~~**Q-29** Does a lay on your own `plats` draw up to 3 at once, or only at the end of the round?~~ Answered 2026-12-29: at once. Moved into S-016.
+30. ~~**Q-30** Do the bots act after the human's Klar, or at the same time?~~ Answered 2026-12-29: at the same time, at a calm and realistic pace. Moved into S-016.
 
 ## Later
 

@@ -16,7 +16,7 @@ FÖRBEREDELSER:
 
 FÖRBEREDELSERUNDAN:
 Innan spelet börjar får varje spelare fritt flytta kort tills alla är nöjda.
-- Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort som ligger ensamt på sin plats, eller lägg ett handkort av samma valör ovanpå ett av dina egna öppna bordskort. Varje plats ska ha minst ett kort.
+- Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort som ligger ensamt på sin plats, eller lägg ett handkort av samma valör ovanpå ett av dina egna öppna bordskort – då fyller du på handen till 3 från stapeln, som när du lägger på en motståndare. Varje plats ska ha minst ett kort.
 - Lägg ett handkort på en motståndares öppna bordskort av samma valör – de får då flera kort på samma plats. Efter varje sådant kort fyller du på handen till 3 från stapeln – har du redan 3 eller fler drar du inget.
 - Alla får ta upp extra kort (de som ligger ovanpå) från sina platser till handen, men varje plats behåller minst ett kort.
 - Man kan ha fler än 3 kort på handen om de extra kommer från egna öppna bordskort – men aldrig från dragstapeln.
