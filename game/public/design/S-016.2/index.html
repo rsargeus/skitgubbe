@@ -151,6 +151,9 @@ button:disabled { opacity: 0.35; cursor: default; }
 <body>
 <div id="app"></div>
 <script>
+// Wrapped in a block scope: a top-level `const top` would clash with the
+// browser's window.top and stop the whole script before anything is drawn.
+{
 'use strict';
 
 /* ═════════ Strings: Swedish first, English in the rules page's words ═════════ */
@@ -826,6 +829,7 @@ function scheduleGlowRefresh() {
 window.addEventListener('resize', () => render());
 reset();
 render();
+}
 </script>
 </body>
 </html>
