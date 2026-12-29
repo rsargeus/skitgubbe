@@ -1,34 +1,26 @@
 /**
  * The UI's seam to the engine for förberedelserundan (Q-30).
  *
- * Q-30 has every player act at the same time; the engine (S-016.4) still takes
- * turns in seat order. Until S-016.10 gives the engine simultaneous action,
- * these three functions are the API the UI needs, and the only place the UI
- * calls the round's engine functions. Once S-016.10 lands, each is a thin
- * pass-through. This file never changes the engine's rules.
+ * Every player acts at the same time (S-016.10): any player who is not Klar
+ * may move, whatever seat order says. These three functions are the only
+ * place the UI calls the round's engine functions, so the UI's tests pin the
+ * API it relies on. They never change the engine's rules.
  */
-import { FörberedelseMove, FörberedelseResult } from '../engine/forberedelse';
+import { FörberedelseMove, FörberedelseResult, applyFörberedelseMove, förberedelseMoves } from '../engine/forberedelse';
 import { GameState, PlayerId } from '../engine/state';
-import { PlayerView } from '../engine/view';
+import { PlayerView, toPlayerView } from '../engine/view';
 
 /** Every move `player` may make now: any player who is not Klar, whoever else is acting. Empty when Klar. */
 export function prepMovesFor(state: GameState, player: PlayerId): FörberedelseMove[] {
-  void state;
-  void player;
-  throw new Error('S-016.6: not implemented, needs S-016.10');
+  return förberedelseMoves(state, player);
 }
 
 /** Apply `player`'s move, whatever seat order says. Throws on a move not in prepMovesFor. */
 export function applyPrepMove(state: GameState, player: PlayerId, move: FörberedelseMove): FörberedelseResult {
-  void state;
-  void player;
-  void move;
-  throw new Error('S-016.6: not implemented, needs S-016.10');
+  return applyFörberedelseMove(state, player, move);
 }
 
-/** The view a bot decides from: a bot that is not Klar may always act in it. */
+/** The view a bot decides from: a bot that is not Klar may always act in it (ADR 0002). */
 export function prepViewFor(state: GameState, player: PlayerId): PlayerView {
-  void state;
-  void player;
-  throw new Error('S-016.6: not implemented, needs S-016.10');
+  return toPlayerView(state, player);
 }
