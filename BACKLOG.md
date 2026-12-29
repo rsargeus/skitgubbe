@@ -229,7 +229,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 | The game's test suite | verified 2026-12-24: 58 tests, all pass | S-022 |
 | game.skitgubbe.nu and skitgubbe.nu reachable | verified 2026-12-24: both return 200 | S-022 |
 | The GitHub issues, read-only | verified 2026-09-27: public API, no token needed | S-021 |
-| Branch previews on Cloudflare, for both projects | **failing** 2026-12-28: a pushed branch got no preview on either project (O-006). Verified working 2026-09-27: `<branch alias>.skitgubbe-game.pages.dev` and `<branch alias>.skitgubbe.pages.dev` return 200; the alias is the branch name lower-cased, non-alphanumerics as `-`, cut to 28 characters | S-016.2, S-016.3, S-016.7 |
+| Branch previews and production builds on Cloudflare, for both projects | **failing** from 2026-12-28 (O-006): the Cloudflare GitHub app lacked access to the repository; access added 2026-12-29. Verified working 2026-09-27: `<branch alias>.skitgubbe-game.pages.dev` and `<branch alias>.skitgubbe.pages.dev`; the alias is the branch name lower-cased, non-alphanumerics as `-`, cut to 28 characters | S-016.2, S-016.3, S-016.7, and every deploy |
 | The rules text may change | approved by the product owner 2026-09-27 (Q-11) | S-016.1 |
 | House rules for `förberedelserundan` | decided 2026-09-27 (Q-8 to Q-10) and 2026-12-27/28 (Q-15 to Q-24) | S-016.1 to S-016.6 |
 | Write access to GitHub issues | not available (O-003 deferred); not needed, the issues stay closed as history | — |
@@ -353,7 +353,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - ~~**O-002** Custom domain game.skitgubbe.nu.~~ Done 2026-09-27. Unblocked S-005b.
 - **O-003** A fine-grained GitHub token with issue access, so agents can write issues. Deferred by the product owner 2026-09-27. Unblocks nothing while the backlog lives in this file.
 - **O-004** Isolate frontend builds from the agents. Proposed; see Q-5.
-- **O-006** Branch previews on Cloudflare stopped building: on 2026-12-28 a pushed branch got no preview on either project (404), although previews worked on 2026-09-27. Check the projects' preview settings and builds. Unblocks S-016.2, S-016.3, S-016.7 and the product owner's look at the rules text.
+- **O-006** Cloudflare stopped building the repository, for production and previews alike: from 2026-12-28 pushes got no Cloudflare check on GitHub, game.skitgubbe.nu kept serving the September build, and branches got no preview. Cause found 2026-12-29: the Cloudflare GitHub app's repository access did not include this repository. The product owner added it on 2026-12-29. To be struck through once a push builds again.
 - **O-005** Whatever a headless browser for `qa` needs that agents cannot set up themselves. To be confirmed when Playwright is first tried.
 
 ## Open questions for the product owner
