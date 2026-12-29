@@ -18,13 +18,17 @@ function table(overrides: {
 }): GameState {
   const count = overrides.hands?.length ?? 2;
   return {
+    phase: 'play',
+    förberedelse: null,
     players: Array.from({ length: count }, (_, id) => ({
       id,
       name: `P${id}`,
       isBot: id !== 0,
       hand: overrides.hands?.[id] ?? [],
       öppnaBordskort: overrides.öppna?.[id] ?? [],
+      platsOfÖppna: (overrides.öppna?.[id] ?? []).map((_, i) => i),
       doldaBordskort: overrides.dolda?.[id] ?? [],
+      platsOfDolda: (overrides.dolda?.[id] ?? []).map((_, i) => i),
       finishedAt: null,
     })),
     högen: overrides.högen ?? [],
@@ -89,16 +93,16 @@ describe('dealing', () => {
 
   it('starts the player holding the lowest hand card', () => {
     const players = [
-      { id: 0, name: 'a', isBot: false, hand: [card('9'), card('K'), card('A')], öppnaBordskort: [], doldaBordskort: [], finishedAt: null },
-      { id: 1, name: 'b', isBot: true, hand: [card('4'), card('Q'), card('2')], öppnaBordskort: [], doldaBordskort: [], finishedAt: null },
+      { id: 0, name: 'a', isBot: false, hand: [card('9'), card('K'), card('A')], öppnaBordskort: [], platsOfÖppna: [], doldaBordskort: [], platsOfDolda: [], finishedAt: null },
+      { id: 1, name: 'b', isBot: true, hand: [card('4'), card('Q'), card('2')], öppnaBordskort: [], platsOfÖppna: [], doldaBordskort: [], platsOfDolda: [], finishedAt: null },
     ];
     expect(startingPlayer(players)).toBe(1);
   });
 
   it('breaks a tie on the next-lowest card', () => {
     const players = [
-      { id: 0, name: 'a', isBot: false, hand: [card('5'), card('K'), card('A')], öppnaBordskort: [], doldaBordskort: [], finishedAt: null },
-      { id: 1, name: 'b', isBot: true, hand: [card('5'), card('6'), card('7')], öppnaBordskort: [], doldaBordskort: [], finishedAt: null },
+      { id: 0, name: 'a', isBot: false, hand: [card('5'), card('K'), card('A')], öppnaBordskort: [], platsOfÖppna: [], doldaBordskort: [], platsOfDolda: [], finishedAt: null },
+      { id: 1, name: 'b', isBot: true, hand: [card('5'), card('6'), card('7')], öppnaBordskort: [], platsOfÖppna: [], doldaBordskort: [], platsOfDolda: [], finishedAt: null },
     ];
     expect(startingPlayer(players)).toBe(1);
   });

@@ -1,4 +1,5 @@
 import { Rank } from './cards';
+import { FörberedelseMove } from './forberedelse';
 import { Move } from './moves';
 import { canPlayOn, groupByRank, isForbiddenFinisher, makesFyraLika } from './rules';
 import { PlayerView } from './view';
@@ -56,4 +57,13 @@ export function playableRanks(view: PlayerView): Rank[] {
     if (move.type === 'play') ranks.add(move.rank);
   }
   return [...ranks];
+}
+
+/**
+ * The förberedelserundan moves as seen from a PlayerView: the same list
+ * `förberedelseMoves` gives for that player. Empty outside the round.
+ */
+export function förberedelseMovesForView(view: PlayerView): FörberedelseMove[] {
+  void view;
+  throw new Error('S-016.4: not implemented');
 }
