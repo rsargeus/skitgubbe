@@ -130,6 +130,8 @@ button:disabled { opacity: 0.35; cursor: default; }
 .bar { position: sticky; bottom: 0; margin: 0 -12px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--felt-dark) 70%, rgba(13,31,18,0)); display: flex; flex-direction: column; gap: 6px; }
 .bar .primary { width: 100%; font-size: 1rem; padding: 12px; }
 .bar-note { text-align: center; font-size: 0.75rem; color: rgba(242,237,228,0.6); }
+.bar-refuse { color: var(--refuse); font-weight: 600; font-size: 0.82rem; }
+.drop-slot { position: absolute; left: 0; border: 2px dashed rgba(236,200,120,0.85); border-radius: 6px; background: rgba(13,31,18,0.85); display: flex; align-items: center; justify-content: center; font-size: 0.66rem; color: var(--gold-light); }
 .skip { align-self: center; border: none; color: rgba(242,237,228,0.45); font-size: 0.72rem; text-decoration: underline; padding: 2px; }
 .proto { text-align: center; font-size: 0.66rem; color: rgba(242,237,228,0.45); line-height: 1.5; }
 .proto button { border: none; color: rgba(242,237,228,0.6); font-size: 0.68rem; text-decoration: underline; padding: 2px 4px; }
@@ -167,12 +169,12 @@ const STR = {
     intro: 'Innan spelet börjar får du fritt flytta kort mellan hand och dina platser, och lägga ett handkort på en motståndares plats av samma valör. Bottarna gör sina drag samtidigt. Tryck Klar när du är nöjd.',
     rulesShow: 'Vad får jag göra?',
     rulesHide: 'Dölj',
-    // Verbatim from the rules page, section Förberedelserundan: all five rules (prep.rule1 to prep.rule5),
-    // with rule 1 as the product owner approved it for Q-29 on 2026-12-29.
+    // The rules page's five rules (prep.rule1 to prep.rule5). Rules 1 and 3 are the wording PROPOSED for
+    // Q-31, which the product owner has not approved yet; rules 2, 4 and 5 are verbatim from the page.
     rules: [
-      'Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort som ligger ensamt på sin plats, eller lägg ett handkort av samma valör ovanpå ett av dina egna – då fyller du på handen till 3 från stapeln. Varje plats ska ha minst ett kort.',
+      'Flytta fritt kort mellan hand och egna öppna bordskort: byt ett handkort mot ett öppet bordskort som ligger ensamt på sin plats, eller lägg ett handkort av samma valör ovanpå ett av dina egna, eller vilket kort som helst på en tom plats – då fyller du på handen till 3 från stapeln. När du är klar ska varje plats ha minst ett kort.',
       'Lägg ett handkort på valfri motståndares öppna bordskort av samma valör – de får då 2 kort eller fler på samma plats. Efter varje sådant kort fyller du på handen till 3 från stapeln – har du redan 3 eller fler drar du inget.',
-      'Alla får ta upp extra kort (de som ligger ovanpå) från sina platser till handen – men varje plats behåller minst ett kort.',
+      'Alla får ta upp kort från sina platser till handen, även det sista – men när man är klar ska varje plats ha minst ett kort.',
       'Man kan ha fler än 3 kort på handen om de extra kommer från egna öppna bordskort – men aldrig från dragstapeln.',
       'Flera kort på samma plats spelas som vanliga öppna bordskort av samma valör – ett eller alla på en gång.',
     ],
@@ -187,7 +189,12 @@ const STR = {
     statusStart: 'Ordna dina kort medan bottarna ordnar sina. Ingen brådska – tryck Klar när du är nöjd.',
     selHand: '{card} vald. Tryck på en plats med guldram.',
     selPlats: '{card} vald. Tryck på ett kort på handen för att byta.',
-    chipSwap: 'Byt', chipLay: 'Lägg på',
+    chipSwap: 'Byt', chipLay: 'Lägg på', chipHere: 'Lägg här',
+    takeLast: 'Ta upp',
+    klarBlocked: 'Lägg ett kort på varje plats innan du trycker Klar.',
+    selEmpty: 'Tom plats vald. Tryck på ett kort på handen för att lägga det här.',
+    youLayEmpty: 'Du lade {card} på en tom plats.',
+    emptyNote: ' Platsen är tom – lägg ett kort där innan du trycker Klar.',
     takeUp: 'Ta upp {n}',
     newTag: 'Ny',
     fromTag: 'Från {bot}',
@@ -249,9 +256,9 @@ const STR = {
     rulesShow: 'What may I do?',
     rulesHide: 'Hide',
     rules: [
-      'Freely move cards between your hand and your own open table cards: swap a hand card for an open table card that lies alone on its spot, or put a hand card of the same rank on top of one of your own – then refill your hand to 3 from the draw pile. Every spot keeps at least one card.',
+      'Freely move cards between your hand and your own open table cards: swap a hand card for an open table card that lies alone on its spot, or put a hand card of the same rank on top of one of your own, or any card on an empty spot – then refill your hand to 3 from the draw pile. When you are ready, every spot must hold at least one card.',
       'Place a hand card onto any opponent\'s open table card of the same rank – they then have 2+ cards there. After each such card you refill your hand to 3 from the draw pile – with 3 or more already, you draw nothing.',
-      'Everyone may pick extra cards (the ones on top) up from their spots into their hand – but every spot keeps at least one card.',
+      'Everyone may pick cards up from their spots into their hand, the last one too – but when you are ready, every spot must hold at least one card.',
       'You can have more than 3 cards in hand if extras come from your own open table cards – but never from the draw pile.',
       'Several cards on the same spot are played like ordinary open table cards of the same rank – one or all at once.',
     ],
@@ -267,7 +274,12 @@ const STR = {
     statusStart: 'Arrange your cards while the bots arrange theirs. No hurry – press Ready when you are satisfied.',
     selHand: '{card} selected. Tap a spot with a gold frame.',
     selPlats: '{card} selected. Tap a card in your hand to swap.',
-    chipSwap: 'Swap', chipLay: 'Place',
+    chipSwap: 'Swap', chipLay: 'Place', chipHere: 'Place here',
+    takeLast: 'Pick up',
+    klarBlocked: 'Put a card on every spot before you press Ready.',
+    selEmpty: 'Empty spot selected. Tap a card in your hand to put it here.',
+    youLayEmpty: 'You put {card} on an empty spot.',
+    emptyNote: ' The spot is empty – put a card there before you press Ready.',
     takeUp: 'Pick up {n}',
     newTag: 'New',
     fromTag: 'From {bot}',
@@ -425,9 +437,10 @@ function drawUpTo3(pl) {
     DESIGN CHOICE 5: hand card first on a same-rank plats means lay on, never swap. Plats first always swaps. */
 function ownAction(c, p) {
   const plats = me().platser[p];
+  if (!plats.length) return 'lay';                     // Q-31: any card on an empty plats counts as a lay on your own
   if (topCard(plats).r === c.r) return 'lay';           // Q-17: same rank on your own plats; Q-29: then draw up to 3
   if (plats.length === 1) return 'swap';            // Q-17: swap only a card lying alone
-  return null;                                       // Q-16/Q-17: different rank on a plats with several
+  return null;                                       // Q-17: different rank on a plats with several
 }
 
 function glow(c, ms) { S.glow.set(cid(c), Date.now() + (ms || 2600)); }
@@ -442,11 +455,13 @@ function humanSwap(i, p) {
 function humanLayOwn(i, p) {
   S.moved = true;
   const pl = me(), c = pl.hand.splice(i, 1)[0];
-  const rank = topCard(pl.platser[p]).r;
+  const wasEmpty = !pl.platser[p].length;
+  const rank = wasEmpty ? null : topCard(pl.platser[p]).r;
   pl.platser[p].push(c);
   S.sel = null;
-  // Q-29: draw up to 3 from dragstapeln, exactly as after a lay on an opponent.
-  S.status = t('youLayOwn', { card: lbl(c), rank: yourRank(rank) }) + drawText(pl); S.msg = null;
+  // Q-29, Q-31: draw up to 3 from dragstapeln, exactly as after a lay on an opponent.
+  const what = wasEmpty ? t('youLayEmpty', { card: lbl(c) }) : t('youLayOwn', { card: lbl(c), rank: yourRank(rank) });
+  S.status = what + drawText(pl); S.msg = null;
 }
 /** Q-20, Q-29: draw up to 3 after a lay, mark the drawn cards "Ny", and say what happened. */
 function drawText(pl) {
@@ -457,13 +472,15 @@ function drawText(pl) {
   if (before >= 3) return t('youDrewNone');
   return t('deckEmpty');
 }
+/* Q-31: a plats with several cards gives up its extras; a plats with one card gives up its last card,
+   leaving it empty until a hand card is put there. DESIGN CHOICE 12. */
 function humanTakeUp(p) {
   S.moved = true;
-  const pl = me(), extras = pl.platser[p].splice(1);
+  const pl = me(), extras = pl.platser[p].length > 1 ? pl.platser[p].splice(1) : pl.platser[p].splice(0);
   pl.hand.push(...extras);
   extras.forEach((c) => { S.arrive.add(cid(c)); S.glow.delete(cid(c)); });
   S.sel = null; delete S.marks[p];
-  S.status = t('youTake', { cards: extras.map(lbl).join(' ') }); S.msg = null;
+  S.status = t('youTake', { cards: extras.map(lbl).join(' ') }) + (pl.platser[p].length ? '' : t('emptyNote')); S.msg = null;
 }
 function humanLayOpp(i, b, p) {
   S.moved = true;
@@ -542,10 +559,10 @@ function botStep(bot) {
     if (bot.layOnYou === 'afterKlar' && !me().klar) return { wait: true };   // SCRIPT: Bot 2 watches
     for (let i = 0; i < bot.hand.length; i++) {
       const c = bot.hand[i]; if (!low39(c)) continue;
-      const p = me().platser.findIndex((pl) => topCard(pl).r === c.r);
+      const p = me().platser.findIndex((pl) => pl.length && topCard(pl).r === c.r);   // never on an empty plats (Q-31)
       if (p < 0) continue;
       bot.hand.splice(i, 1); me().platser[p].push(c); bot.capHuman--;
-      glow(c, 120000); S.marks[p] = nameOf(bot);
+      glow(c, 120000); S.marks[p] = nameOf(bot);   // DESIGN CHOICE 2: the glow lasts about two minutes
       const drawn = drawUpTo3(bot);
       const line = t('botLayYou', { bot: nameOf(bot), arank: aRank(c.r), rank: yourRank(c.r) });
       if (me().klar) { me().klar = false; S.liftLines.push(line); }   // Q-26
@@ -613,7 +630,10 @@ function checkEnd() {
   return false;
 }
 
+const anyEmpty = () => me().platser.some((x) => !x.length);
+
 function pressKlar() {
+  if (anyEmpty()) { refuse(t('klarBlocked'), null); return; }   // Q-31
   me().klar = true; S.klarPresses++;
   S.sel = null; S.msg = null; S.liftLines = [];
   S.status = t('youKlarStatus');
@@ -686,7 +706,11 @@ function onTap(el) {
 
   if (a === 'hand') {
     const i = +el.dataset.i;
-    if (S.sel && S.sel.zone === 'plats') { humanSwap(i, S.sel.p); render(); return; }
+    if (S.sel && S.sel.zone === 'plats') {
+      if (!me().platser[S.sel.p].length) humanLayOwn(i, S.sel.p);   // Q-31: a card onto the empty plats you picked
+      else humanSwap(i, S.sel.p);
+      render(); return;
+    }
     if (S.sel && S.sel.zone === 'hand' && S.sel.i === i) { S.sel = null; S.msg = null; render(); return; }
     S.sel = { zone: 'hand', i }; S.msg = { text: t('selHand', { card: lbl(me().hand[i]) }) }; render(); return;
   }
@@ -704,7 +728,7 @@ function onTap(el) {
     }
     if (S.sel && S.sel.zone === 'plats' && S.sel.p === p) { S.sel = null; S.msg = null; render(); return; }
     if (plats.length > 1) { S.sel = null; refuse(t('rMultiSel', { n: plats.length }), 'own' + p); return; }
-    S.sel = { zone: 'plats', p }; S.msg = { text: t('selPlats', { card: lbl(plats[0]) }) }; render(); return;
+    S.sel = { zone: 'plats', p }; S.msg = { text: plats.length ? t('selPlats', { card: lbl(plats[0]) }) : t('selEmpty') }; render(); return;
   }
 
   if (a === 'opp') {
@@ -751,9 +775,11 @@ function cardHtml(c, cls, extra) {
 function stackHtml(plats, size) {
   const g = size === 'opp' ? { w: 26, h: 36, d: 7, f: 8 } : { w: 52, h: 72, d: 14, f: 16 };
   const n = plats.length;
-  const height = g.h + g.d + (n - 1) * g.f;
+  const height = g.h + g.d + Math.max(0, n - 1) * g.f;
   let html = `<div class="stack" style="width:${g.w}px;height:${height}px">`;
-  html += cardHtml(null, 'c-' + size, { style: `top:${(n - 1) * g.f + g.d}px` });
+  html += cardHtml(null, 'c-' + size, { style: `top:${Math.max(0, n - 1) * g.f + g.d}px` });
+  // Q-31, DESIGN CHOICE 12: an empty plats shows its dolt bordskort with a dashed slot where a card can go.
+  if (!n) html += `<div class="drop-slot c-${size}" style="top:0">${t('empty')}</div>`;
   plats.forEach((c, i) => { html += cardHtml(c, 'c-' + size, { style: `top:${(n - 1 - i) * g.f}px` }); });
   if (n > 1) html += `<span class="count">${n}</span>`;
   return html + '</div>';
@@ -827,21 +853,24 @@ function render() {
   // Your platser
   h += `<div class="zone-label">${t('myPlatser')}</div><div class="my-platser">`;
   const anyMark = S.phase !== 'play' && Object.keys(S.marks).length > 0;
-  const anyExtras = humanTurn && pl.platser.some((x) => x.length > 1);
+  // Q-31: every plats with a card has a take-up button, the one with a single card too.
+  const anyTake = humanTurn && pl.platser.some((x) => x.length > 0);
   pl.platser.forEach((plats, p) => {
     let chip = '', cls = '';
     if (selHand) {
       const what = ownAction(selHand, p);
-      if (what) { cls = 'target'; chip = what === 'lay' ? t('chipLay') : t('chipSwap'); } else cls = 'dim';
+      if (what) { cls = 'target'; chip = !plats.length ? t('chipHere') : what === 'lay' ? t('chipLay') : t('chipSwap'); } else cls = 'dim';
     } else if (selPlats !== null) cls = selPlats === p ? 'picked' : 'dim';
     const key = 'own' + p;
     const mark = S.marks[p];
     h += `<div class="under">`;
     if (anyMark) h += mark ? `<span class="from-tag">${t('fromTag', { bot: mark })}</span>` : `<span class="from-tag chip-ghost">.</span>`;
     h += `<button class="plats-btn ${cls} ${S.shake === key ? 'shake' : ''}" data-act="own" data-p="${p}">${stackHtml(plats, 'mine')}${chip ? `<span class="chip">${chip}</span>` : ''}</button>`;
-    if (anyExtras) h += plats.length > 1
+    if (anyTake) h += plats.length > 1
       ? `<button class="secondary take-btn" data-act="take" data-p="${p}">${t('takeUp', { n: plats.length - 1 })}</button>`
-      : `<span class="take-btn chip-ghost" style="border:none">.</span>`;
+      : plats.length === 1
+        ? `<button class="secondary take-btn" data-act="take" data-p="${p}">${t('takeLast')}</button>`
+        : `<span class="take-btn chip-ghost" style="border:none">.</span>`;
     h += '</div>';
   });
   h += '</div>';
@@ -866,7 +895,10 @@ function render() {
   // Bottom bar
   h += '<div class="bar">';
   if (humanTurn) {
-    h += `<button class="primary" data-act="klar">${S.klarPresses > 0 ? t('klarAgain') : t('klar')}</button>`;
+    // Q-31: Klar and Klar igen are disabled while any of your platser is empty, with the reason in view.
+    const blocked = anyEmpty();
+    h += `<button class="primary" data-act="klar" ${blocked ? 'disabled' : ''}>${S.klarPresses > 0 ? t('klarAgain') : t('klar')}</button>`;
+    if (blocked) h += `<div class="bar-note bar-refuse">${t('klarBlocked')}</div>`;
   } else if (S.phase === 'prep') {
     h += `<button class="primary" disabled>${t('botsWorking')}</button><div class="bar-note">${t('youAreKlar')}</div>`;
   } else if (S.phase === 'ended') {
