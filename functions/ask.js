@@ -45,7 +45,7 @@ I omgångsspel brukar Skitgubbe dela ut korten nästa runda.
 
 FÖRBJUDNA SISTA DRAG:
 Man får inte avsluta med A, 10, 2 eller fyra lika som sitt sista drag (gäller handkort och dolda bordskort).
-Måste då ta upp hela högen och fortsätta spela. Om högen är tom: stå över sin tur.
+Måste då ta upp hela högen och fortsätta spela. Om högen är tom: stå över sin tur. Har alla som är kvar stått över ett helt varv i rad slutar spelet, och alla som är kvar blir Skitgubbe tillsammans (delad Skitgubbe).
 
 VANLIGA REGELTVISTER:
 - Kan man lägga ett 2 på ett 10? Ja. Specialkort (2 och 10) kan alltid spelas oavsett vad som ligger överst.
