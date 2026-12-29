@@ -76,11 +76,13 @@ export function legalPlays(state: GameState, id: PlayerId): { rank: Rank; maxCou
   for (const [rank, group] of groupByRank(cards)) {
     if (!canPlayOn(state.högen, rank)) continue;
     // A play that would empty the player's last zone must not be a forbidden
-    // finisher: no ending on an A, a 2, a 10, or on fyra lika.
+    // finisher: no ending on an A, a 2, a 10, or on fyra lika. Only laying
+    // every card of the rank can finish the player, so fewer stay legal.
     const wouldFinish = wouldEmptyEverything(player, zone, group.length);
-    if (wouldFinish && isForbiddenFinisher(rank)) continue;
-    if (wouldFinish && makesFyraLika([...state.högen, ...group])) continue;
-    plays.push({ rank, maxCount: group.length });
+    const forbidden =
+      wouldFinish && (isForbiddenFinisher(rank) || makesFyraLika([...state.högen, ...group]));
+    const maxCount = forbidden ? group.length - 1 : group.length;
+    if (maxCount > 0) plays.push({ rank, maxCount });
   }
 
   return plays;
