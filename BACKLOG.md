@@ -209,7 +209,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-022.10 | Verify S-014, resuming a game (GH #10) | `done` |
 | S-022.11 | Verify S-015, English and the language toggle (GH #11) | `done` |
 | S-016.0 | Design note: how each bot level arranges its cards and lays cards on opponents in `förberedelserundan`; simulation of how `förberedelserundan` changes the game; a playtest plan | `done` — game-designer |
-| S-016.1 | The rules text in `functions/ask.js` and `index.html`, Swedish and English, and `CONTEXT.md`: the same-rank rule (Q-8), several cards on one `plats` (Q-9), the decisions Q-15 to Q-23, and what happens after a successful `chansa` (Q-14). The product owner sees the exact wording before it is merged. Q-15, Q-22 and Q-23 are app procedure and stay out of the rules text | `proposed` — techlead |
+| S-016.1 | The rules text in `functions/ask.js` and `index.html`, Swedish and English, and `CONTEXT.md`: the same-rank rule (Q-8), several cards on one `plats` (Q-9), the decisions Q-15 to Q-23, and what happens after a successful `chansa` (Q-14). The product owner sees the exact wording before it is merged. Q-15, Q-22 and Q-23 are app procedure and stay out of the rules text | `done` — techlead; wording approved by the product owner on the branch preview, 2026-12-29 |
 | S-016.2 | Clickable prototype of `förberedelserundan`, for the product owner's approval | `proposed` — ux |
 | S-016.3 | How several cards on one `plats` look | `proposed` — game-artist |
 | S-016.4 | `Förberedelserundan` in the engine, test first | `proposed` — backend |
@@ -255,6 +255,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - **B-005.1**, branch `backend/B-005.1-livelock`. Tests first (`ff28d3e`): 22 seeded bots-only games that stalled, with a 1,500-move cap and every card accounted for, plus `PlayerView` fixtures for the cycle-breaking rule and three controls. Approved by the techlead after confirming that exactly the 24 new tests failed and the thirty games passed unchanged (`playOut` gained an optional cap whose default keeps every existing call identical). Fix (`ce4cb26`), 32 lines in `bot.ts`: once `dragstapeln` is empty and the ranks in `sedda kort` repeat over at least 16 cards, a bot lays every card of a randomly chosen playable rank. It never declines a legal play and reads only `sedda kort` and `dragstapelnCount`, both `PlayerView` fields, so ADR 0002 holds. Test files unchanged by the fix. Suite: 85 tests pass. Found on the way: B-016 and B-017, filed separately. Verdict: merge.
 
 - **O-006**, branch `techlead/O-006-cloudflare-access`. Backlog only: why Cloudflare stopped building, and that it builds again. Checked: the branch's push produced successful Cloudflare checks on both projects and working previews, which is the evidence for striking O-006 through. `guard`: PASS (two commits, both `O-006:`). Verdict: merge; the merge is also the first production build since September.
+
+- **S-016.1**, branch `techlead/S-016.1-rules-text`. The rules text in `functions/ask.js`, `index.html` (Swedish and English) and `CONTEXT.md` (`plats` defined; `chansa` corrected). Checked: each sentence against Q-8, Q-9, Q-14, Q-16 to Q-21; the Swedish and English page texts against each other and against `ask.js`; that the page's inline script still parses. `guard`: three passes. It blocked on missing product-owner approval of the wording, on `place` in CONTEXT.md, on the dropped "en gång per tur", on disagreements between the page and `ask.js`, and finally on the missing single-card condition for swapping (Q-17). All fixed. The product owner approved the wording, Swedish and English, after viewing the branch preview, on 2026-12-29. Not in the text by design: Q-15, Q-22 and Q-23, which are app procedure. Verdict: merge.
 
 **Statistics:** —
 
@@ -401,6 +403,7 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 
 | ID | Bug | Found | Status |
 |---|---|---|---|
+| B-019 | Opponents' `dolda bordskort` are drawn beside their `öppna bordskort`, not beneath them, and an opponent's hand is drawn as one face-down card with a count. Together it looks as if the bots hold many hidden cards. Belongs with S-016.6, where opponents' `platser` must show several cards anyway | The product owner, playing on a phone | `open` |
 | B-018 | Comments in `moves.ts` and `bot.ts` and one bot test name say "the pile" where the domain term is `högen` (hard rule 9) | `guard`, sprint 6 | `open` |
 | B-017 | A player whose only cards of a rank are forbidden finishers may not lay even one of them: with `2 2` and nothing else, laying one 2 would not finish the player, but `legalPlays` and `legalMovesForView` drop the whole rank | B-005.1 | `open` |
 | B-016 | Dead end: two players left, one holding only an A, the other only a 10, `högen` empty, no bordskort. Neither may finish, so both stand over forever. Reached by turning the last `dolt bordskort`, so a human can hit it too. Needs a rule from the product owner (Q-27) | B-005.1 | `open` |
