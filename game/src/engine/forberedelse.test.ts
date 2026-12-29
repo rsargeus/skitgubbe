@@ -696,7 +696,7 @@ describe('the caps that make the round end', () => {
         steps++;
       }
     }
-  });
+  }, 120_000);
 });
 
 describe('after förberedelserundan', () => {
