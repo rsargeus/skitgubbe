@@ -54,6 +54,10 @@ export type PlayerView = {
   /** Every card that has been face up in front of everyone, in the order seen. */
   seddaKort: Card[];
   hasChansatThisTurn: boolean;
+  /**
+   * Whether this player may act now. In play: it is their turn. In
+   * förberedelserundan, where everyone acts at once (Q-30): they are not Klar.
+   */
   isMyTurn: boolean;
 };
 
@@ -101,6 +105,9 @@ export function toPlayerView(state: GameState, id: PlayerId): PlayerView {
     dragstapelnCount: state.dragstapeln.length,
     seddaKort: [...state.seddaKort],
     hasChansatThisTurn: state.hasChansatThisTurn,
-    isMyTurn: state.turn === id,
+    isMyTurn:
+      state.phase === 'förberedelserundan' && state.förberedelse
+        ? !state.förberedelse.klar[id]
+        : state.turn === id,
   };
 }

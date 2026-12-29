@@ -3,11 +3,12 @@
  * platser and may lay hand cards on each other's (S-016, Q-15 to Q-29).
  *
  * Its moves are their own vocabulary, apart from the moves of play, so that
- * neither phase can accept the other's moves by mistake. The engine takes
- * turns in seat order: the player whose turn it is acts any number of times
- * and presses Klar; the turn then passes to the next player who is not Klar.
- * A lay on a player who is Klar lifts their Klar. The round ends when every
- * player is Klar, and the player with the lowest hand then starts play.
+ * neither phase can accept the other's moves by mistake. Every player acts at
+ * the same time (Q-30): anyone who is not Klar may act, any number of times,
+ * and press Klar. There is no turn order; `state.turn` is neither read nor
+ * changed until the round ends. A lay on a player who is Klar lifts their Klar
+ * (Q-26). The round ends on whichever Klar makes everyone Klar; hands are then
+ * refilled (Q-28) and the player with the lowest hand starts play.
  */
 import { Card, cardId } from './cards';
 import {
@@ -59,9 +60,9 @@ export type FörberedelseResult = {
 export const LAYS_PER_PLAYER = 4;
 
 /**
- * Actions a bot may make in one turn of förberedelserundan. The engine presses
- * Klar for a bot on its last allowed action, so a faulty bot cannot hold up the
- * round. The human has no limit (Q-15).
+ * Actions a bot may make between its Klars in förberedelserundan, counted per
+ * bot. The engine presses Klar for a bot on its last allowed action, so a
+ * faulty bot cannot hold up the round. The human has no limit (Q-15).
  */
 export const BOT_ACTIONS_PER_TURN = 20;
 
@@ -139,10 +140,14 @@ function laysLeft(state: GameState): number {
   return Math.max(0, layCap(state) - (state.förberedelse?.lays.length ?? 0));
 }
 
-/** Every förberedelserundan move the player could make now. Empty outside the round. */
+/**
+ * Every förberedelserundan move the player could make now, whoever else is
+ * acting (Q-30). Empty outside the round, and for a player who is Klar.
+ */
 export function förberedelseMoves(state: GameState, id: PlayerId): FörberedelseMove[] {
   if (!inRound(state)) return [];
   const me = playerById(state, id);
+  if (state.förberedelse!.klar[me.id]) return [];
   const platser = state.players.map((p) => ({ id: p.id, öppna: platserOf(p).map((plats) => plats.öppna) }));
   return movesFrom(me.id, me.hand, platser, laysLeft(state), state.dragstapeln.length);
 }
@@ -206,21 +211,18 @@ function drawUpTo3(state: GameState, player: Player): number {
 }
 
 /**
- * Apply `actor`'s move. Throws on an illegal move.
- *
- * S-016.10 stub: the signature names the actor (Q-30), but the engine still
- * takes turns in seat order and acts as `state.turn`.
+ * Apply `actor`'s move, whoever else is acting (Q-30). Throws on an illegal
+ * move, including any move by a player who is Klar or does not exist.
  */
 export function applyFörberedelseMove(state: GameState, actor: PlayerId, move: FörberedelseMove): FörberedelseResult {
-  void actor;
   if (!inRound(state)) throw new Error('Not in förberedelserundan');
-  if (!förberedelseMoves(state, state.turn).some((m) => sameMove(m, move))) {
-    throw new Error(`Illegal move in förberedelserundan: ${JSON.stringify(move)}`);
+  if (!förberedelseMoves(state, actor).some((m) => sameMove(m, move))) {
+    throw new Error(`Illegal move in förberedelserundan by ${actor}: ${JSON.stringify(move)}`);
   }
 
   const next = clone(state);
   const round = next.förberedelse!;
-  const player = playerById(next, next.turn);
+  const player = playerById(next, actor);
   const events: FörberedelseEvent[] = [];
 
   switch (move.type) {
@@ -270,6 +272,7 @@ export function applyFörberedelseMove(state: GameState, actor: PlayerId, move: 
         if (round.klar[target.id]) {
           // Q-26: a lay lifts the Klar of the player laid on.
           round.klar[target.id] = false;
+          round.actionsSinceKlar[target.id] = 0;
           events.push({ type: 'klar-hävt', player: target.id, by: player.id });
         }
       }
@@ -305,21 +308,14 @@ function fillEmptyPlatser(state: GameState, player: Player, events: Förberedels
   }
 }
 
-/** Klar: pass the turn to the next player in seat order who is not Klar, or end the round. */
+/** Klar: mark the player and start their count again; end the round if everyone is Klar. No turn passes (Q-30). */
 function sayKlar(state: GameState, player: Player, forced: boolean, events: FörberedelseEvent[]): void {
   const round = state.förberedelse!;
   round.klar[player.id] = true;
   round.actionsSinceKlar[player.id] = 0;
   events.push({ type: 'sa-klar', player: player.id, forced });
 
-  const count = state.players.length;
-  for (let step = 1; step <= count; step++) {
-    const candidate = (player.id + step) % count;
-    if (!round.klar[candidate]) {
-      state.turn = candidate;
-      return;
-    }
-  }
+  if (!round.klar.every((k) => k)) return;
 
   // Everyone is Klar: refill short hands in seat order (Q-28), then the
   // lowest hand card starts play (Q-21).

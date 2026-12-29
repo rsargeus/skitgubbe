@@ -62,10 +62,12 @@ export function playableRanks(view: PlayerView): Rank[] {
 
 /**
  * The förberedelserundan moves as seen from a PlayerView: the same list
- * `förberedelseMoves` gives for that player. Empty outside the round.
+ * `förberedelseMoves` gives for that player. Empty outside the round, and
+ * for a player who is Klar (Q-30).
  */
 export function förberedelseMovesForView(view: PlayerView): FörberedelseMove[] {
   if (view.phase !== 'förberedelserundan' || !view.förberedelse) return [];
+  if (view.förberedelse.klar[view.me]) return [];
   const platser = [
     { id: view.me, öppna: view.platser.map((p) => p.öppna) },
     ...view.opponents.map((o) => ({ id: o.id, öppna: o.platser.map((p) => p.öppna) })),

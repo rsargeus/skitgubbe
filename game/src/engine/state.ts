@@ -132,7 +132,8 @@ export function createGame({
     dragstapeln: deck,
     removed: [],
     seddaKort: [],
-    // Förberedelserundan starts with the human (Q-15); play with the lowest hand.
+    // Förberedelserundan has no turn order (Q-30); turn is set to the starter
+    // when it ends. Play without it starts with the lowest hand.
     turn: förberedelserundan ? (hasHuman ? humanIndex : 0) : startingPlayer(players),
     hasChansatThisTurn: false,
     finishOrder: [],
