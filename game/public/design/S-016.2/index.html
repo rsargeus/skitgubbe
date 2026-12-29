@@ -146,6 +146,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 .endcard { max-width: 340px; margin: 0 16px; background: var(--felt); border: 1px solid var(--gold); border-radius: 14px; padding: 20px 18px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
 .endcard h2 { font-size: 1.25rem; }
 .endcard .starter { font-size: 1rem; color: var(--gold-light); }
+.refill { font-size: 0.88rem; margin: 2px 0; }
 </style>
 </head>
 <body>
@@ -223,6 +224,9 @@ const STR = {
     confirmOk: 'Lägg {card}',
     cancel: 'Avbryt',
     endTitle: 'Förberedelserundan är slut',
+    endRefill: 'Du drog {cards} från dragstapeln, upp till 3 kort på handen.',
+    endRefillEmpty: 'Dragstapeln är slut – du drog inget.',
+    endBotsRefill: 'Alla med färre än 3 kort fyller på till 3.',
     allKlar: 'Alla är klara.',
     botStarts: '{bot} börjar – lägst kort på handen.',
     youStart: 'Du börjar – din {card} är lägst kort på handen.',
@@ -297,6 +301,9 @@ const STR = {
     confirmOk: 'Place {card}',
     cancel: 'Cancel',
     endTitle: 'The preparation round is over',
+    endRefill: 'You drew {cards} from the draw pile, up to 3 cards in hand.',
+    endRefillEmpty: 'The draw pile is empty – you drew nothing.',
+    endBotsRefill: 'Everyone with fewer than 3 cards draws up to 3.',
     allKlar: 'Everyone is ready.',
     botStarts: '{bot} goes first – lowest card in hand.',
     youStart: 'You go first – your {card} is the lowest card in hand.',
@@ -344,7 +351,7 @@ const val = (c) => ORDER.indexOf(c.r);
 const C = (s) => ({ r: s.slice(0, -1), s: s.slice(-1) });
 const lbl = (c) => c.r + c.s;
 const cid = (c) => c.r + c.s;
-const top = (plats) => plats[plats.length - 1];
+const topCard = (plats) => plats[plats.length - 1];
 
 function deal() {
   // DESIGN CHOICE 11: three bots, the most the app offers, to test the tightest layout.
@@ -388,11 +395,12 @@ function reset() {
     skip: false,
     starter: null,
     timer: null,
+    endDraw: null,
   };
 }
 
-const name = (pl) => pl.human ? t('you') : t('bot', { n: pl.id });
-const whose = (pl) => t('possessive', { name: name(pl) });
+const nameOf = (pl) => pl.human ? t('you') : t('bot', { n: pl.id });
+const whose = (pl) => t('possessive', { name: nameOf(pl) });
 const me = () => S.players[0];
 const bots = () => S.players.slice(1);
 
@@ -408,7 +416,7 @@ function drawUpTo3(pl) {
     DESIGN CHOICE 5: hand card first on a same-rank plats means lay on, never swap. Plats first always swaps. */
 function ownAction(c, p) {
   const plats = me().platser[p];
-  if (top(plats).r === c.r) return 'lay';           // Q-17: same rank on your own plats, no draw
+  if (topCard(plats).r === c.r) return 'lay';           // Q-17: same rank on your own plats; Q-29: then draw up to 3
   if (plats.length === 1) return 'swap';            // Q-17: swap only a card lying alone
   return null;                                       // Q-16/Q-17: different rank on a plats with several
 }
@@ -425,9 +433,20 @@ function humanSwap(i, p) {
 function humanLayOwn(i, p) {
   S.moved = true;
   const pl = me(), c = pl.hand.splice(i, 1)[0];
+  const rank = topCard(pl.platser[p]).r;
   pl.platser[p].push(c);
   S.sel = null;
-  S.status = t('youLayOwn', { card: lbl(c), rank: yourRank(c.r) }); S.msg = null;
+  // Q-29: draw up to 3 from dragstapeln, exactly as after a lay on an opponent.
+  S.status = t('youLayOwn', { card: lbl(c), rank: yourRank(rank) }) + drawText(pl); S.msg = null;
+}
+/** Q-20, Q-29: draw up to 3 after a lay, mark the drawn cards "Ny", and say what happened. */
+function drawText(pl) {
+  const before = pl.hand.length;
+  const drawn = drawUpTo3(pl);
+  drawn.forEach((d) => { S.arrive.add(cid(d)); glow(d, 3000); });
+  if (drawn.length) return t('youDrew', { cards: drawn.map(lbl).join(' ') });
+  if (before >= 3) return t('youDrewNone');
+  return t('deckEmpty');
 }
 function humanTakeUp(p) {
   S.moved = true;
@@ -441,17 +460,11 @@ function humanLayOpp(i, b, p) {
   S.moved = true;
   const pl = me(), bot = S.players[b], c = pl.hand.splice(i, 1)[0];
   const target = bot.platser[p];
-  const rank = top(target).r;
+  const rank = topCard(target).r;
   target.push(c); glow(c);
   const wasKlar = bot.klar; bot.klar = false;   // Q-26: laying on a Klar player lifts their Klar
-  const before = pl.hand.length;
-  const drawn = drawUpTo3(pl);
-  drawn.forEach((d) => { S.arrive.add(cid(d)); glow(d, 3000); });
-  let s = t('youLayOpp', { card: lbl(c), whose: whose(bot), rank: bareRank(rank) });
-  if (drawn.length) s += t('youDrew', { cards: drawn.map(lbl).join(' ') });
-  else if (before >= 3) s += t('youDrewNone');
-  else s += t('deckEmpty');
-  if (wasKlar) s += t('lifted', { bot: name(bot) });
+  let s = t('youLayOpp', { card: lbl(c), whose: whose(bot), rank: bareRank(rank) }) + drawText(pl);
+  if (wasKlar) s += t('lifted', { bot: nameOf(bot) });
   S.status = s; S.sel = null; S.msg = null;
 }
 
@@ -467,7 +480,7 @@ function botStep(bot) {
     const pl = bot.platser[p];
     if (pl.length > 1 && pl[0].r !== '2' && pl[0].r !== '10') {
       const extras = pl.splice(1); bot.hand.push(...extras);
-      return { text: t('botTake', { bot: name(bot), cards: extras.map(lbl).join(' ') }) };
+      return { text: t('botTake', { bot: nameOf(bot), cards: extras.map(lbl).join(' ') }) };
     }
   }
   // 2. Arrange: swap its best hand card with its weakest single-card plats, while that improves.
@@ -479,7 +492,7 @@ function botStep(bot) {
     if (val(bot.hand[hi]) > val(bot.platser[low][0])) {
       const c = bot.hand[hi], out = bot.platser[low][0];
       bot.hand[hi] = out; bot.platser[low] = [c]; glow(c, 1800);
-      return { text: t('botSwap', { bot: name(bot), out: lbl(c), in: lbl(out) }) };
+      return { text: t('botSwap', { bot: nameOf(bot), out: lbl(c), in: lbl(out) }) };
     }
   }
   const low39 = (c) => val(c) <= ORDER.indexOf('9');
@@ -489,15 +502,15 @@ function botStep(bot) {
   if (bot.capHuman > 0) {
     for (let i = 0; i < bot.hand.length; i++) {
       const c = bot.hand[i]; if (!low39(c)) continue;
-      const p = me().platser.findIndex((pl) => top(pl).r === c.r);
+      const p = me().platser.findIndex((pl) => topCard(pl).r === c.r);
       if (p < 0) continue;
       bot.hand.splice(i, 1); me().platser[p].push(c); bot.capHuman--;
-      glow(c, 60000); S.marks[p] = name(bot);
+      glow(c, 60000); S.marks[p] = nameOf(bot);
       const drawn = drawUpTo3(bot);
-      const line = t('botLayYou', { bot: name(bot), arank: aRank(c.r), rank: yourRank(c.r) });
+      const line = t('botLayYou', { bot: nameOf(bot), arank: aRank(c.r), rank: yourRank(c.r) });
       S.touched.push(line);
       me().klar = false;                               // Q-26
-      return { text: line + (drawn.length ? t('botDrew', { bot: name(bot), n: drawn.length }) : ''), slow: true };
+      return { text: line + (drawn.length ? t('botDrew', { bot: nameOf(bot), n: drawn.length }) : ''), slow: true };
     }
   }
   // 4. Lay on another bot, within its cap.
@@ -506,20 +519,20 @@ function botStep(bot) {
       const c = bot.hand[i]; if (!low39(c)) continue;
       for (const other of bots()) {
         if (other === bot) continue;
-        const p = other.platser.findIndex((pl) => top(pl).r === c.r);
+        const p = other.platser.findIndex((pl) => topCard(pl).r === c.r);
         if (p < 0) continue;
         bot.hand.splice(i, 1); other.platser[p].push(c); bot.capBot--; glow(c, 2600);
         const wasKlar = other.klar; other.klar = false;  // Q-26
         const drawn = drawUpTo3(bot);
-        let s = t('botLayBot', { bot: name(bot), arank: aRank(c.r), whose: whose(other), rank: bareRank(c.r) });
-        if (drawn.length) s += t('botDrew', { bot: name(bot), n: drawn.length });
-        if (wasKlar) s += t('lifted', { bot: name(other) });
+        let s = t('botLayBot', { bot: nameOf(bot), arank: aRank(c.r), whose: whose(other), rank: bareRank(c.r) });
+        if (drawn.length) s += t('botDrew', { bot: nameOf(bot), n: drawn.length });
+        if (wasKlar) s += t('lifted', { bot: nameOf(other) });
         return { text: s, slow: true };
       }
     }
   }
   bot.klar = true;
-  return { text: t('botKlar', { bot: name(bot) }) };
+  return { text: t('botKlar', { bot: nameOf(bot) }) };
 }
 
 const NORMAL = 900, SLOW = 1700, FAST = 90;   // DESIGN CHOICE 10: bot pacing, close to play pacing
@@ -569,11 +582,19 @@ function findStarter() {
 
 function endRound() {
   S.phase = 'ended';
+  // Q-28: every player with fewer than 3 hand cards draws up to 3, in seat order from seat 0.
+  S.endDraw = null;
+  for (const pl of S.players) {
+    if (pl.hand.length >= 3) continue;
+    const drawn = drawUpTo3(pl);
+    if (pl.human) { S.endDraw = drawn; drawn.forEach((d) => { S.arrive.add(cid(d)); glow(d, 6000); }); }
+  }
+  // Q-21: the starter is decided after the refill.
   S.starter = findStarter();
-  S.status = t('allKlar');
+  S.status = t('allKlar') + ' ' + t('endBotsRefill');
   render();
   // DESIGN CHOICE 9: the end card closes itself after a moment, or on a tap; it never names a bot's card.
-  S.timer = setTimeout(startPlay, S.skip ? 1200 : 3200);
+  S.timer = setTimeout(startPlay, S.skip ? 1500 : 4500);
 }
 function startPlay() {
   if (S.phase !== 'ended') return;
@@ -627,9 +648,9 @@ function onTap(el) {
   if (a === 'opp') {
     const b = +el.dataset.b, p = +el.dataset.p, bot = S.players[b], plats = bot.platser[p];
     if (S.sel && S.sel.zone === 'plats') { refuse(t('rOwnOnly'), 'opp' + b + p); return; }
-    if (!S.sel) { refuse(t('rPickFirst', { bot: name(bot) }), 'opp' + b + p); return; }
+    if (!S.sel) { refuse(t('rPickFirst', { bot: nameOf(bot) }), 'opp' + b + p); return; }
     const c = me().hand[S.sel.i];
-    if (top(plats).r !== c.r) { refuse(t('rRank', { card: lbl(c), whose: whose(bot), rank: bareRank(top(plats).r) }), 'opp' + b + p); return; }
+    if (topCard(plats).r !== c.r) { refuse(t('rRank', { card: lbl(c), whose: whose(bot), rank: bareRank(topCard(plats).r) }), 'opp' + b + p); return; }
     if (!S.firstLayConfirmed) { S.confirm = { i: S.sel.i, b, p }; render(); return; }
     humanLayOpp(S.sel.i, b, p); render(); return;
   }
@@ -697,14 +718,14 @@ function render() {
   }
   if (S.phase === 'play') {
     const s = S.starter;
-    h += `<div class="banner"><strong>${t('endTitle')}</strong>${s.human ? t('youStart', { card: lbl(lowest(s)) }) : t('botStarts', { bot: name(s) })}</div>`;
+    h += `<div class="banner"><strong>${t('endTitle')}</strong>${refillHtml()}${s.human ? t('youStart', { card: lbl(lowest(s)) }) : t('botStarts', { bot: nameOf(s) })}</div>`;
   }
 
   // Opponents
   h += '<div class="opponents">';
   for (const b of bots()) {
     const active = S.activeBot === b.id && S.phase === 'bots';
-    h += `<div class="opponent ${active ? 'opponent-active' : ''}"><div class="opp-head"><span class="opp-name">${name(b)}</span>`;
+    h += `<div class="opponent ${active ? 'opponent-active' : ''}"><div class="opp-head"><span class="opp-name">${nameOf(b)}</span>`;
     h += b.klar && S.phase !== 'play' ? `<span class="klar-chip">${t('klarChip')}</span>` : '';
     h += '</div>';
     // B-019: the hand is a count in words, never a card back that looks like one more card on the table.
@@ -712,10 +733,10 @@ function render() {
     h += '<div class="opp-platser">';
     b.platser.forEach((plats, p) => {
       // DESIGN CHOICE 6: a bot's plats that is a target gets the gold frame but no chip; no room at 360 px.
-      const isTarget = selHand && top(plats).r === selHand.r;
+      const isTarget = selHand && topCard(plats).r === selHand.r;
       const cls = isTarget ? 'target' : (selHand || selPlats !== null ? 'dim' : '');
       const key = 'opp' + b.id + p;
-      h += `<button class="plats-btn ${cls} ${S.shake === key ? 'shake' : ''}" data-act="opp" data-b="${b.id}" data-p="${p}" aria-label="${whose(b)} ${bareRank(top(plats).r)}">`;
+      h += `<button class="plats-btn ${cls} ${S.shake === key ? 'shake' : ''}" data-act="opp" data-b="${b.id}" data-p="${p}" aria-label="${whose(b)} ${bareRank(topCard(plats).r)}">`;
       h += stackHtml(plats, 'opp');
       h += '</button>';
     });
@@ -725,7 +746,7 @@ function render() {
 
   // DESIGN CHOICE 7: during förberedelserundan högen is not used, so only dragstapeln shows, beside the status line.
   const status = S.phase === 'play'
-    ? (S.starter.human ? t('playStatusYou') : t('playStatusBot', { bot: name(S.starter) }))
+    ? (S.starter.human ? t('playStatusYou') : t('playStatusBot', { bot: nameOf(S.starter) }))
     : S.status;
   const drag = `<div class="pile-slot"><span class="slot-label">${t('drag')}</span>` +
     (S.deck.length ? `<div class="stack" style="width:46px;height:64px">${cardHtml(null, 'c-pile')}</div><span class="pile-count">${S.deck.length}</span>` : `<div class="empty-slot">${t('empty')}</div>`) + '</div>';
@@ -793,7 +814,7 @@ function render() {
   if (S.confirm) {
     const c = pl.hand[S.confirm.i], bot = S.players[S.confirm.b];
     h += `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true">
-      <h2>${t('confirmTitle', { bot: name(bot) })}</h2>
+      <h2>${t('confirmTitle', { bot: nameOf(bot) })}</h2>
       <p>${t('confirmBody', { card: lbl(c), whose: whose(bot), rank: bareRank(c.r) })} ${pl.hand.length - 1 >= 3 ? t('confirmNoDraw') : S.deck.length ? t('confirmDraw') : t('confirmDeckEmpty')}</p>
       <p class="small">${t('confirmNote')}</p>
       <div class="sheet-buttons"><button class="secondary" data-act="cancel">${t('cancel')}</button><button class="primary" data-act="confirm">${t('confirmOk', { card: lbl(c) })}</button></div>
@@ -805,7 +826,8 @@ function render() {
     const s = S.starter;
     h += `<div class="overlay overlay-centre" data-act="endok"><div class="endcard">
       <h2>${t('endTitle')}</h2>
-      <p class="starter">${s.human ? t('youStart', { card: lbl(lowest(s)) }) : t('botStarts', { bot: name(s) })}</p>
+      ${refillHtml()}
+      <p class="starter">${s.human ? t('youStart', { card: lbl(lowest(s)) }) : t('botStarts', { bot: nameOf(s) })}</p>
       <button class="primary" data-act="endok">${t('ok')}</button></div></div>`;
   }
 
@@ -813,6 +835,13 @@ function render() {
   S.arrive.clear();
   S.shake = null;
   scheduleGlowRefresh();
+}
+
+/* Q-28: the human's refill at the end of förberedelserundan, for the end card and the banner. */
+function refillHtml() {
+  if (S.endDraw === null || S.endDraw === undefined) return '';
+  const line = S.endDraw.length ? t('endRefill', { cards: S.endDraw.map(lbl).join(' ') }) : t('endRefillEmpty');
+  return `<p class="refill">${line}</p>`;
 }
 
 function lowest(pl) { return pl.hand.slice().sort((a, b) => val(a) - val(b))[0]; }

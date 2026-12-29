@@ -2,9 +2,11 @@
 
 The player-facing criteria for `förberedelserundan`, written for `frontend` (S-016.6) to turn into tests. The prototype next to this file, `index.html`, shows each of them with sample data and scripted bots.
 
-Sources: the S-016 decisions in `BACKLOG.md` (Q-8, Q-9, Q-10, Q-15 to Q-24, and Q-26), the rules page section Förberedelserundan, and the S-016.2 criteria in `docs/design/S-016.0-forberedelserundan.md`. Where the design note differs from the backlog, the backlog wins:
+Sources: the S-016 decisions in `BACKLOG.md` (Q-8, Q-9, Q-10, Q-15 to Q-24, Q-26, Q-28 and Q-29), the rules page section Förberedelserundan, and the S-016.2 criteria in `docs/design/S-016.0-forberedelserundan.md`. Where the design note differs from the backlog, the backlog wins:
 
 - **Q-26 replaces "answer once" (Q-15) and G-1.** The design note's criteria "the screen makes clear this is the last turn before play" and "in the answer, opponents' `platser` are not offered as targets *(G-1)*" are dropped. After a lift, every move is allowed again, laying on bots included.
+- **Q-29 replaces "without drawing" in Q-17.** A lay on an own `plats` now draws up to 3, as a lay on an opponent does. The design note's "a lay on an own `plats` followed by taking that card up restores the state" no longer holds; only a swap is undone by the reverse swap.
+- **Q-28 adds a refill at the end** of `förberedelserundan`, before the starter is decided.
 
 Each criterion names the decision it rests on. **[ux]** marks a design choice the backlog does not state. The prototype proposes it, and the product owner decides it when approving the prototype. These choices are listed again at the end.
 
@@ -31,13 +33,13 @@ Words: Swedish `plats`/`platser`, English "spot"/"spots"; Swedish `Klar`, Englis
 Selection is tap, then tap. Tapping a selected card again deselects it.
 
 - **C-1** (Q-17) **Swap**: with a hand card selected, tapping one of the human's own `platser` that holds a single card of a different rank swaps them. The `plats` then holds the hand card, and the hand holds the old `plats` card. The hand size is unchanged and nothing is drawn.
-- **C-2** (Q-17) **Swap, the other order**: tapping a single-card own `plats` first and then a hand card also swaps them. Two taps in either order; the same two taps again swap back (Q-23, own moves can always be redone).
-- **C-3** (Q-17) **Lay on an own `plats`**: with a hand card selected, tapping an own `plats` whose rank is the same puts the card on top of it. Nothing is drawn, and the hand may drop below 3. If the hand card is selected first, a same-rank `plats` always means "lay on", never "swap". **[ux: this resolves the one tap that could mean both]**
+- **C-2** (Q-17) **Swap, the other order**: tapping a single-card own `plats` first and then a hand card also swaps them. Two taps in either order; the same two taps again swap back (Q-23).
+- **C-3** (Q-17) **Lay on an own `plats`**: with a hand card selected, tapping an own `plats` whose rank is the same puts the card on top of it, and the human then draws as in C-7 (Q-29). If the hand card is selected first, a same-rank `plats` always means "lay on", never "swap". **[ux: this resolves the one tap that could mean both]**
 - **C-4** (Q-16, Q-17) **Take up**: a `plats` with extras shows a button, "Ta upp N" / "Pick up N", under it, where N is the number of extras. One tap moves every extra card into the hand and leaves the bottom card. The button does not exist for a single-card `plats`, so the last card can never be taken up.
 - **C-5** (Q-20) After taking up, the hand may hold more than 3 cards.
 - **C-6** (Q-8, Q-19) **Lay on a bot**: with a hand card selected, tapping a bot's `plats` of the same rank lays the card on it. Every rank is allowed, including the 2, the 10 and the A.
-- **C-7** (Q-20) After each card laid on a bot, the human draws from `dragstapeln` until holding 3, never beyond. Holding 3 or more, they draw nothing. With `dragstapeln` empty, the lay still stands and nothing is drawn. The status line says what was drawn, or why nothing was.
-- **C-8** (design note) A card drawn after a lay visibly arrives in the hand: it animates in from above and carries a "Ny" / "New" tag for about 3 seconds.
+- **C-7** (Q-20, Q-29) After each card laid on a bot or on an own `plats`, the human draws from `dragstapeln` until holding 3, never beyond. Holding 3 or more, they draw nothing. With `dragstapeln` empty, the lay still stands and nothing is drawn. The status line says what was drawn, or why nothing was.
+- **C-8** (design note, Q-29) A card drawn after any lay, on a bot or on an own `plats`, visibly arrives in the hand: it animates in from above and carries a "Ny" / "New" tag for about 3 seconds.
 - **C-9** (Q-26) Laying a card on a bot that has pressed Klar lifts that bot's Klar: its "Klar" chip disappears at once, and the status line says "Bot N är inte klar längre".
 - **C-10** Every move writes one line to the status line, naming the cards, for example "Du lade ut K♥ och tog 5♥ till handen."
 
@@ -89,13 +91,18 @@ Selection is tap, then tap. Tapping a selected card again deselects it.
 
 ## G. The end of `förberedelserundan`
 
-- **G-1** (Q-21) When `förberedelserundan` ends, a card in the centre says "Förberedelserundan är slut" and who starts, and why:
+- **G-0** (Q-28) When `förberedelserundan` ends, every player with fewer than 3 hand cards draws from `dragstapeln` up to 3, in seat order starting with seat 0 (the human), before the starter is decided. A player with 3 or more draws nothing; an empty `dragstapeln` gives nothing.
+- **G-1** (Q-21, Q-28) When `förberedelserundan` ends, a card in the centre says "Förberedelserundan är slut", the human's refill, and who starts, and why:
+  - the refill, only if the human held fewer than 3: "Du drog 3♣ från dragstapeln, upp till 3 kort på handen.", or "Dragstapeln är slut – du drog inget.";
+  - the status line says "Alla är klara. Alla med färre än 3 kort fyller på till 3.";
+  - the cards drawn arrive in the hand with the "Ny" tag, as in C-8;
+  - who starts:
   - "Bot 3 börjar – lägst kort på handen.";
   - "Du börjar – din 3♣ är lägst kort på handen."
   
   A bot's card is not named, because it is hidden. **[ux]**
-- **G-2** (Q-21) The starter is the player with the lowest hand card as the hands are when `förberedelserundan` ends, with ties broken on the next lowest. Test: a fixture where the human's swap changes the lowest card changes the starter.
-- **G-3** The card closes itself after about 3 seconds, or at once on a tap. **[ux]** The table then shows `högen` and `dragstapeln`, the heading changes to "Spelet börjar" / "Play begins", and the status line repeats who starts.
+- **G-2** (Q-21, Q-28) The starter is the player with the lowest hand card as the hands are after the refill in G-0, with ties broken on the next lowest. Tests: a fixture where the human's swap changes the lowest card changes the starter; a fixture where a card drawn in the refill is the lowest makes its drawer the starter.
+- **G-3** The card closes itself after about 4.5 seconds, or at once on a tap. **[ux]** The table then shows `högen` and `dragstapeln`, the heading changes to "Spelet börjar" / "Play begins", a banner repeats the refill and who starts, and the status line repeats who starts.
 - **G-4** (Q-9, Q-18) After `förberedelserundan`, `platser` with several cards keep their stack and badge in play.
 
 ## H. Language
@@ -116,6 +123,6 @@ The product owner decides these when approving the prototype. Each is marked `DE
 6. **Opponents' targets get a frame but no chip** (D-1), because a chip does not fit at 360 px with three bots.
 7. **`högen` is hidden during `förberedelserundan`**; `dragstapeln` sits beside the status line (A-7).
 8. **The intro line folds away after the first move** (B-3).
-9. **The end card closes itself** after about 3 seconds (G-3), and does not name a bot's lowest card (G-1).
+9. **The end card closes itself** after about 4.5 seconds (G-3), and does not name a bot's lowest card (G-1).
 10. **Bot pacing**: about 0.9 s per action and 1.7 s for a lay (F-3).
 11. **Three bots in the sample deal**, the most the app offers, so the prototype tests the tightest layout (A-5).
