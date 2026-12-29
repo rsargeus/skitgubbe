@@ -740,6 +740,81 @@ describe('after förberedelserundan', () => {
     expect(act(state, { type: 'klar' }).state.turn).toBe(0);
   });
 
+  /**
+   * Q-28: when the round ends, every hand below 3 draws up to 3. Player 1 says
+   * the last Klar. Hands: player 0 holds 1 card, player 1 holds 3, player 2
+   * holds 2. Without the refill, player 1's 4 would be the lowest hand card.
+   */
+  const endingShort = (dragstapeln: Card[]) =>
+    prep({
+      hands: [[c('K')], [c('A', 'hearts'), c('4', 'hearts'), c('K', 'hearts')], [c('8', 'diamonds'), c('K', 'diamonds')]],
+      platser: [
+        [[c('7')], [c('8')], [c('10')]],
+        [[c('7', 'hearts')], [c('8', 'hearts')], [c('10', 'hearts')]],
+        [[c('7', 'diamonds')], [c('5', 'diamonds')], [c('10', 'diamonds')]],
+      ],
+      dragstapeln,
+      klar: [true, false, true],
+      turn: 1,
+    });
+
+  it('refills every hand below 3 when the round ends, in seat order from seat 0, from the end of dragstapeln (Q-28)', () => {
+    const { state, events } = act(endingShort([c('2', 'clubs'), c('3', 'clubs'), c('5', 'clubs'), c('6', 'clubs')]), {
+      type: 'klar',
+    });
+    expect(state.phase).toBe('play');
+    expect(state.players[0].hand).toEqual([c('K'), c('6', 'clubs'), c('5', 'clubs')]);
+    expect(state.players[1].hand).toEqual([c('A', 'hearts'), c('4', 'hearts'), c('K', 'hearts')]);
+    expect(state.players[2].hand).toEqual([c('8', 'diamonds'), c('K', 'diamonds'), c('3', 'clubs')]);
+    expect(state.dragstapeln).toEqual([c('2', 'clubs')]);
+    expect(events.filter((e) => e.type === 'fyllde-på')).toEqual([
+      { type: 'fyllde-på', player: 0, drew: 2 },
+      { type: 'fyllde-på', player: 2, drew: 1 },
+    ]);
+  });
+
+  it('refills before the starter is chosen, so the drawn cards count (Q-28)', () => {
+    const { state, events } = act(endingShort([c('2', 'clubs'), c('3', 'clubs'), c('5', 'clubs'), c('6', 'clubs')]), {
+      type: 'klar',
+    });
+    // Player 2 drew the 3, the lowest card at the table.
+    expect(state.turn).toBe(2);
+    expect(events).toContainEqual({ type: 'förberedelserundan-slut', starter: 2 });
+  });
+
+  it('refills only as far as dragstapeln lasts (Q-28)', () => {
+    const { state, events } = act(endingShort([c('3', 'clubs')]), { type: 'klar' });
+    expect(state.players[0].hand).toEqual([c('K'), c('3', 'clubs')]);
+    expect(state.players[2].hand).toEqual([c('8', 'diamonds'), c('K', 'diamonds')]);
+    expect(state.dragstapeln).toEqual([]);
+    expect(events.filter((e) => e.type === 'fyllde-på')).toEqual([{ type: 'fyllde-på', player: 0, drew: 1 }]);
+    expect(state.turn).toBe(0);
+  });
+
+  it('refills nothing when dragstapeln is empty (Q-28)', () => {
+    const { state, events } = act(endingShort([]), { type: 'klar' });
+    expect(state.players[0].hand).toEqual([c('K')]);
+    expect(events.some((e) => e.type === 'fyllde-på')).toBe(false);
+    expect(state.phase).toBe('play');
+  });
+
+  it('keeps the refilled cards secret: not sedda kort, in no other view, and only a count in events (Q-28)', () => {
+    const { state, events } = act(endingShort([c('2', 'clubs'), c('3', 'clubs'), c('5', 'clubs'), c('6', 'clubs')]), {
+      type: 'klar',
+    });
+    const drawn = { 0: [c('6', 'clubs'), c('5', 'clubs')], 2: [c('3', 'clubs')] } as Record<number, Card[]>;
+    expect(state.seddaKort).toEqual([]);
+    const serialisedEvents = JSON.stringify(events);
+    for (const [owner, cards] of Object.entries(drawn)) {
+      for (const card of cards) {
+        expect(serialisedEvents).not.toContain(JSON.stringify(card));
+        for (const viewer of [0, 1, 2].filter((id) => id !== Number(owner))) {
+          expect(JSON.stringify(toPlayerView(state, viewer))).not.toContain(JSON.stringify(card));
+        }
+      }
+    }
+  });
+
   it('leaves the cards exactly as dealt, and the same starter, when everyone says Klar at once', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const players = 2 + (seed % 3);

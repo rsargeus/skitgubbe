@@ -32,6 +32,8 @@ export type FörberedelseEvent =
   /** `forced` when the engine pressed Klar for a bot that reached BOT_ACTIONS_PER_TURN. */
   | { type: 'sa-klar'; player: PlayerId; forced: boolean }
   | { type: 'klar-hävt'; player: PlayerId; by: PlayerId }
+  /** Q-28: a hand below 3 refilled from dragstapeln as the round ends. `drew` is a count. */
+  | { type: 'fyllde-på'; player: PlayerId; drew: number }
   | { type: 'förberedelserundan-slut'; starter: PlayerId };
 
 export type FörberedelseResult = {
