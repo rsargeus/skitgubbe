@@ -10,7 +10,7 @@
  * goes by card id and rank.
  */
 
-import { Card, Suit } from '../engine/cards';
+import { Card, Suit, value } from '../engine/cards';
 
 /**
  * Suits within one rank: ♠ ♥ ♣ ♦, alternating black and red so neighbouring
@@ -21,6 +21,8 @@ export const DISPLAY_SUIT_ORDER: readonly Suit[] = ['spades', 'hearts', 'clubs',
 
 /** A new array with the same cards, sorted for display. The input is left as it is. */
 export function sortHandForDisplay(cards: readonly Card[]): Card[] {
-  // Stub for S-024.1 step 1: returns the cards unsorted.
-  return [...cards];
+  // Array.prototype.sort is stable, so cards that compare equal keep their order.
+  return [...cards].sort(
+    (a, b) => value(a.rank) - value(b.rank) || DISPLAY_SUIT_ORDER.indexOf(a.suit) - DISPLAY_SUIT_ORDER.indexOf(b.suit),
+  );
 }
