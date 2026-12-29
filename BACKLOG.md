@@ -167,6 +167,7 @@ What makes the game pleasant to play rather than merely correct.
   - [x] No string is hard-coded in a component
 - **S-017** Sound. `later`
 - **S-020** Score across several games. `later`
+- **S-024** The player's hand is shown sorted in game order, 3 to A, then 2 and 10, with equal ranks together. Requested and added to sprint 6 by the product owner on 2026-12-29. `done` — sprint 6.
 
 ### E-6 Way of working
 
@@ -190,6 +191,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016 | `Förberedelserundan`: the player arranges their cards, and may place cards on the opponents', before the first move | E-3 | several | `in progress` |
 | B-005 | Bots can livelock the game when only bots are left | E-4 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-005.1-livelock` |
 | B-006 | A player can finish on `fyra lika` with their last `dolt bordskort` | E-3 | backend | `done` — added with the product owner's approval 2026-12-24; branch `backend/B-006.1-fyra-lika-dolt` |
+| S-024 | The hand is shown sorted in game order | E-5 | frontend | `done` — added by the product owner 2026-12-29; branch `frontend/S-024.1-sorted-hand` |
 
 **Tasks:**
 
@@ -220,6 +222,7 @@ Sprints 1–5 are **reconstructed** from git history and the GitHub issues. They
 | S-016.7 | Acceptance, exploratory and regression testing on the branch preview | `proposed` — qa |
 | B-005.1 | A regression test that reproduces the livelock, then the fix in the bots | `done` — backend |
 | B-006.1 | A test for finishing on `fyra lika` with the last `dolt bordskort`, then the fix in the engine | `done` — backend |
+| S-024.1 | Tests for the display order, then a pure `sortHandForDisplay` used where the hand is drawn | `done` — frontend |
 
 Each S-022 task ticks the criteria that hold, with the test or file that proves it, and files a bug for each one that does not. A criterion that can only be checked by hand on a phone is marked so, for the product owner to check.
 
@@ -261,6 +264,8 @@ Each S-022 task ticks the criteria that hold, with the test or file that proves 
 - **S-016.1**, branch `techlead/S-016.1-rules-text`. The rules text in `functions/ask.js`, `index.html` (Swedish and English) and `CONTEXT.md` (`plats` defined; `chansa` corrected). Checked: each sentence against Q-8, Q-9, Q-14, Q-16 to Q-21; the Swedish and English page texts against each other and against `ask.js`; that the page's inline script still parses. `guard`: three passes. It blocked on missing product-owner approval of the wording, on `place` in CONTEXT.md, on the dropped "en gång per tur", on disagreements between the page and `ask.js`, and finally on the missing single-card condition for swapping (Q-17). All fixed. The product owner approved the wording, Swedish and English, after viewing the branch preview, on 2026-12-29. Not in the text by design: Q-15, Q-22 and Q-23, which are app procedure. Verdict: merge.
 
 - **S-016 (Q-26)**, branch `techlead/S-016-q26-klar`. Backlog only: the product owner's Klar rule, and the techlead's termination guarantee kept apart from it. `guard`: BLOCK on the guarantee reading as a product-owner decision, fixed; then PASS. Verdict: merge.
+
+- **S-024.1**, branch `frontend/S-024.1-sorted-hand`. Tests first (`3b3ec2e`): 15 tests for the rank order with 2 and 10 last, same-rank grouping, the suit order ♠ ♥ ♣ ♦, stability, no mutation, and that `GameTable` draws the hand in that order with selection still by card id; approved after confirming exactly the 12 new tests failed. Implementation (`e32ac7d`), 9 lines: display only, the engine's hand untouched. Test files unchanged since approval. Suite 105 and build pass. `guard`: PASS after seeing the per-commit evidence. Verdict: merge.
 
 **Statistics:** —
 
