@@ -26,6 +26,11 @@ export type FörberedelseView = {
 export type OpponentView = {
   id: PlayerId;
   name: string;
+  /**
+   * Whether this seat is a bot. Public: everyone at the table knows who is a
+   * person. Bots need it for the per-game cap on laying on the human (Q-24).
+   */
+  isBot: boolean;
   handCount: number;
   öppnaBordskort: Card[];
   platser: PlatsView[];
@@ -85,6 +90,7 @@ export function toPlayerView(state: GameState, id: PlayerId): PlayerView {
       .map((p) => ({
         id: p.id,
         name: p.name,
+        isBot: p.isBot,
         handCount: p.hand.length,
         öppnaBordskort: [...p.öppnaBordskort],
         platser: platserView(p),
