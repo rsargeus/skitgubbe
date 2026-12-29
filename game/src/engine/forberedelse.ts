@@ -1,6 +1,6 @@
 /**
  * Förberedelserundan: the round before play, where players arrange their
- * platser and may lay hand cards on each other's (S-016, Q-15 to Q-26).
+ * platser and may lay hand cards on each other's (S-016, Q-15 to Q-29).
  *
  * Its moves are their own vocabulary, apart from the moves of play, so that
  * neither phase can accept the other's moves by mistake. The engine takes
@@ -25,8 +25,9 @@ export type FörberedelseMove =
   /** Swap a hand card with the single card on one of your own platser. */
   | { type: 'byt'; card: Card; plats: number }
   /**
-   * Lay a hand card on a plats of the same rank. On your own plats nothing is
-   * drawn; on an opponent's you draw up to 3 in hand, never beyond.
+   * Lay a hand card on a plats of the same rank, your own or an opponent's.
+   * Either way you then draw up to 3 in hand, never beyond (Q-20, Q-29). Only
+   * a lay on an opponent is recorded in `lays` and counts towards the cap.
    */
   | { type: 'lägg-på'; card: Card; player: PlayerId; plats: number }
   /** Take one extra card up from one of your own platser into your hand. */
@@ -35,7 +36,7 @@ export type FörberedelseMove =
 
 export type FörberedelseEvent =
   | { type: 'bytte'; player: PlayerId; plats: number; gave: Card; took: Card }
-  /** `drew` is a count: the drawn cards are secret. */
+  /** `to` equals `player` for a lay on your own plats. `drew` is a count: the drawn cards are secret. */
   | { type: 'lade-på'; player: PlayerId; to: PlayerId; plats: number; card: Card; drew: number }
   | { type: 'tog-upp'; player: PlayerId; plats: number; card: Card }
   /** `forced` when the engine pressed Klar for a bot that reached BOT_ACTIONS_PER_TURN. */
@@ -237,10 +238,14 @@ export function applyFörberedelseMove(state: GameState, move: FörberedelseMove
       öppna[move.plats].push(move.card);
       setÖppnaFromPlatser(target, öppna);
 
+      // Only a lay on others is recorded and counts towards the cap.
       if (target.id !== player.id) {
         round.lays.push({ from: player.id, to: target.id, plats: move.plats, card: move.card });
-        const drew = drawUpTo3(next, player);
-        events.push({ type: 'lade-på', player: player.id, to: target.id, plats: move.plats, card: move.card, drew });
+      }
+      // Q-20, and Q-29 for your own plats: draw up to 3 in hand, never beyond.
+      const drew = drawUpTo3(next, player);
+      events.push({ type: 'lade-på', player: player.id, to: target.id, plats: move.plats, card: move.card, drew });
+      if (target.id !== player.id) {
         if (round.klar[target.id]) {
           // Q-26: a lay lifts the Klar of the player laid on.
           round.klar[target.id] = false;
