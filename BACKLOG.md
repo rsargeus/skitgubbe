@@ -209,7 +209,10 @@ For B-009 and B-013, `game-designer` first proposes how the levels should differ
 | Q-27 answered | decided 2026-12-29: shared `skitgubbe` | B-016 |
 | A browser for `qa` (O-005) | deferred by the product owner 2026-12-29; look-and-feel checks rest on the product owner's phone | — |
 
-**Code review:** —
+**Code review:**
+
+- **Sprint start**, branch `techlead/sprint-7-start`. The approval, Q-27, the O-005 deferral. `guard`: BLOCK on a wording that described the machine, reworded; then PASS. Verdict: merge.
+
 
 **Statistics:** —
 
